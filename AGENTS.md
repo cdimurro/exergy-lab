@@ -1,0 +1,31 @@
+# Agent Guide — `exergy-lab`
+
+`exergy-lab` is the umbrella installer, auto-configurator (`exergy-lab setup`),
+Agent Skill distributor (`exergy-lab skill`), and unified CLI for the 5-layer
+open-source Exergy Lab stack (**60 read-only MCP tools exact**: `14 + 21 + 15 + 10`).
+
+## Stack Invariants
+
+1. **Exact 60-tool MCP budget**: `quantity-and-quality` (14) + `exergy-ledger`
+   (21) + `exergy-imperative` (15) + `information-physics` (10) = **60 tools**.
+   Keep `TOTAL_MCP_TOOLS` and `STACK_LAYERS` synchronized with the 4 underlying
+   servers.
+2. **Non-destructive auto-configuration**: `exergy-lab setup` must never
+   overwrite or delete unrelated MCP servers in a user's client config JSON.
+   Always preserve existing keys and support `--dry-run`.
+3. **Canonical physical & accounting boundaries**: Canonical `T0 = 20.0 C`
+   (293.15 K); never invent temperatures for `F0` rows; keep energy quantity
+   (`MWh`), exergy quality (`fx`, `MWh_ex`, `MJ/K`), real currency (`USD`),
+   safety guardrails, and affected parties strictly separate.
+4. **Bundled Skill synchronization**: Keep `src/exergy_lab/data/SKILL.md` and
+   `.agents/skills/exergy-lab/SKILL.md` identical so both repo checkouts and
+   PyPI/uvx installs ship the exact same 4-layer agent instructions.
+
+## Development Checks
+
+```bash
+pytest -q
+ruff check src tests
+ruff format --check src tests
+uv build
+```

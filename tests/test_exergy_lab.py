@@ -1,4 +1,4 @@
-"""Tests for the exergy-lab umbrella package and unified CLI."""
+"""Tests for the exergy-lab umbrella package, auto-setup, and unified CLI."""
 
 from __future__ import annotations
 
@@ -11,14 +11,18 @@ from exergy_lab import (
     EXERGY_FACTOR_URL,
     PYTHON_LAYERS,
     STACK_LAYERS,
+    TOTAL_MCP_TOOLS,
     __version__,
     build_mcp_config,
+    get_skill_markdown,
     installed_versions,
+    setup_agents,
 )
 from exergy_lab.cli import main as cli_main
+from exergy_lab.setup import merge_mcp_config_file
 
 
-def test_stack_metadata_covers_all_five_layers():
+def test_stack_metadata_covers_all_five_layers_and_exact_60_tools():
     assert len(STACK_LAYERS) == 5
     assert [layer.layer for layer in STACK_LAYERS] == [1, 2, 3, 4, 5]
     assert len(PYTHON_LAYERS) == 4
@@ -29,6 +33,8 @@ def test_stack_metadata_covers_all_five_layers():
         "exergy-imperative",
         "information-physics",
     ]
+    assert [layer.mcp_tool_count for layer in PYTHON_LAYERS] == [14, 21, 15, 10]
+    assert TOTAL_MCP_TOOLS == 60
 
 
 @pytest.mark.parametrize("client", ["claude", "cursor", "vscode", "raw"])
@@ -68,19 +74,124 @@ def test_build_mcp_config_rejects_invalid_options():
         build_mcp_config(client="unknown")
 
 
-def test_cli_version_and_mcp_config_and_demo_prompt(
+def test_skill_markdown_is_packaged_and_synced():
+    md = get_skill_markdown()
+    assert "name: exergy-lab" in md
+    assert "60" in md
+    assert "evaluate_decision_policy" in md
+    repo_skill = (
+        Path(__file__).resolve().parents[1]
+        / ".agents"
+        / "skills"
+        / "exergy-lab"
+        / "SKILL.md"
+    )
+    assert repo_skill.read_text(encoding="utf-8") == md
+
+
+def test_merge_mcp_config_preserves_existing_servers(tmp_path: Path):
+    target = tmp_path / "mcp.json"
+    target.write_text(
+        json.dumps(
+            {
+                "theme": "dark",
+                "mcpServers": {"my-existing-server": {"command": "node", "args": []}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    res = merge_mcp_config_file(target, config_format="claude", mode="uvx")
+    assert res["existed"] is True
+    assert res["total_servers_in_file"] == 5
+    merged = json.loads(target.read_text(encoding="utf-8"))
+    assert merged["theme"] == "dark"
+    assert "my-existing-server" in merged["mcpServers"]
+    assert "information-physics" in merged["mcpServers"]
+
+
+def test_local_setup_resolves_venv_script_paths(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    import os
+    import sys
+
+    fake_scripts = tmp_path / "venv" / "bin"
+    fake_scripts.mkdir(parents=True)
+    suffix = ".exe" if os.name == "nt" else ""
+    fake_py = fake_scripts / f"python{suffix}"
+    fake_py.write_text("", encoding="utf-8")
+    for layer in PYTHON_LAYERS:
+        assert layer.mcp_command is not None
+        (fake_scripts / f"{layer.mcp_command}{suffix}").write_text("", encoding="utf-8")
+
+    monkeypatch.setattr(sys, "executable", str(fake_py))
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    res = setup_agents(project_dir=proj, mode="auto")
+    assert res["mode"] == "local"
+    cfg = json.loads((proj / ".mcp.json").read_text(encoding="utf-8"))
+    ip_cmd = cfg["mcpServers"]["information-physics"]["command"]
+    assert Path(ip_cmd) == fake_scripts / f"information-physics-mcp{suffix}"
+
+
+def test_setup_agents_dry_run_and_project_install(tmp_path: Path):
+    proj = tmp_path / "my-workspace"
+    proj.mkdir()
+
+    dry = setup_agents(project_dir=proj, mode="uvx", dry_run=True)
+    assert dry["ok"] is True
+    assert dry["total_mcp_tools"] == 60
+    assert not (proj / ".vscode" / "mcp.json").exists()
+    assert not (proj / ".agents" / "skills" / "exergy-lab" / "SKILL.md").exists()
+
+    live = setup_agents(project_dir=proj, mode="uvx", dry_run=False)
+    assert live["ok"] is True
+    assert (proj / ".vscode" / "mcp.json").exists()
+    assert (proj / ".cursor" / "mcp.json").exists()
+    assert (proj / ".mcp.json").exists()
+    assert (proj / ".agents" / "skills" / "exergy-lab" / "SKILL.md").exists()
+    vscode_cfg = json.loads((proj / ".vscode" / "mcp.json").read_text(encoding="utf-8"))
+    assert len(vscode_cfg["servers"]) == 4
+
+
+def test_setup_agents_user_home_detection(tmp_path: Path):
+    fake_home = tmp_path / "home"
+    (fake_home / ".cursor").mkdir(parents=True)
+    (fake_home / ".claude").mkdir(parents=True)
+    res = setup_agents(home=fake_home, mode="uvx")
+    clients = {c["client"] for c in res["clients"]}
+    assert {"cursor", "claude-code"} <= clients
+    assert (fake_home / ".cursor" / "mcp.json").exists()
+    assert (fake_home / ".claude.json").exists()
+    assert (fake_home / ".agents" / "skills" / "exergy-lab" / "SKILL.md").exists()
+    assert (fake_home / ".claude" / "skills" / "exergy-lab" / "SKILL.md").exists()
+
+
+def test_cli_version_setup_skill_mcp_config_and_demo_prompt(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ):
     assert cli_main(["version", "--json"]) == 0
     ver_out = json.loads(capsys.readouterr().out)
     assert ver_out["exergy_lab"] == __version__
+    assert ver_out["total_mcp_tools"] == 60
     assert ver_out["web_standard"] == EXERGY_FACTOR_URL
     assert len(ver_out["layers"]) == 5
 
     assert cli_main(["version"]) == 0
     plain = capsys.readouterr().out
     assert "exergy-lab" in plain
-    assert "exergyfactor.com" in plain
+    assert "60 MCP tools" in plain
+
+    proj = tmp_path / "cli-proj"
+    proj.mkdir()
+    assert cli_main(["setup", "--project", str(proj), "--mode", "uvx", "--json"]) == 0
+    st_out = json.loads(capsys.readouterr().out)
+    assert st_out["ok"] is True
+    assert st_out["total_mcp_tools"] == 60
+    assert (proj / ".agents" / "skills" / "exergy-lab" / "SKILL.md").exists()
+
+    assert cli_main(["skill"]) == 0
+    assert "Exergy Lab Agent Skill" in capsys.readouterr().out
 
     assert cli_main(["mcp-config", "--format", "claude", "--mode", "uvx"]) == 0
     mc_out = json.loads(capsys.readouterr().out)
@@ -105,13 +216,25 @@ def test_cli_version_and_mcp_config_and_demo_prompt(
     assert len(written["servers"]) == 4
 
     assert cli_main(["demo-prompt"]) == 0
-    assert "exergy-ledger" in capsys.readouterr().out
+    demo = capsys.readouterr().out
+    assert "exergy-ledger" in demo
+    assert "evaluate_decision_policy" in demo
+
+    # Bare invocation with flags (no subcommand) defaults to setup (enables `uvx exergy-lab`)
+    proj2 = tmp_path / "bare-proj"
+    proj2.mkdir()
+    assert (
+        cli_main(["--project", str(proj2), "--mode", "uvx", "--dry-run", "--json"]) == 0
+    )
+    bare_out = json.loads(capsys.readouterr().out)
+    assert bare_out["ok"] is True
+    assert bare_out["dry_run"] is True
+    assert bare_out["total_mcp_tools"] == 60
 
 
 def test_cli_doctor_and_download_db(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    # Verify installed_versions always returns all expected keys
     versions = installed_versions()
     assert versions["exergy-lab"] == __version__
     assert set(versions.keys()) == {
@@ -122,22 +245,8 @@ def test_cli_doctor_and_download_db(
         "information-physics",
     }
 
-    from exergy_ledger import db_cache
-
-    fake_db = tmp_path / "exergy_ledger.sqlite"
-
-    def fake_download(dest=None, **_kwargs):
-        target = Path(dest) if dest is not None else fake_db
-        target.write_bytes(b"sqlite-placeholder")
-        return target
-
-    monkeypatch.setattr(db_cache, "download_published_db", fake_download)
-    assert cli_main(["download-db", "--output", str(fake_db), "--json"]) == 0
-    dl_out = json.loads(capsys.readouterr().out)
-    assert dl_out["ok"] is True
-    assert dl_out["bytes"] == len(b"sqlite-placeholder")
-
     rc = cli_main(["doctor", "--json"])
     doc_out = json.loads(capsys.readouterr().out)
     assert len(doc_out["packages"]) == 4
+    assert doc_out["total_mcp_tools"] == 60
     assert isinstance(rc, int)

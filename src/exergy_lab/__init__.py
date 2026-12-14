@@ -1,4 +1,4 @@
-"""Unified installer, metadata, and MCP setup CLI for the Exergy Lab stack."""
+"""Unified installer, auto-configurator, and MCP setup CLI for Exergy Lab."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from importlib import metadata
 from typing import Any
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -23,6 +23,7 @@ class StackLayer:
     mcp_registry_name: str | None
     mcp_server_key: str | None
     mcp_command: str | None
+    mcp_tool_count: int
     role: str
 
     def to_dict(self) -> dict[str, Any]:
@@ -40,6 +41,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_registry_name=None,
         mcp_server_key=None,
         mcp_command=None,
+        mcp_tool_count=0,
         role="Public notation standard, web calculator, and Exergy Match Meter",
     ),
     StackLayer(
@@ -52,6 +54,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_registry_name="io.github.cdimurro/quantity-and-quality",
         mcp_server_key="quantity-and-quality",
         mcp_command="quantity-quality-mcp",
+        mcp_tool_count=14,
         role="Deterministic thermodynamic physics kernel (Carnot, matching, separation)",
     ),
     StackLayer(
@@ -64,6 +67,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_registry_name="io.github.cdimurro/exergy-ledger",
         mcp_server_key="exergy-ledger",
         mcp_command="exergy-ledger-mcp",
+        mcp_tool_count=21,
         role="Unified 3-domain physical-state SQLite database and verifiable RL gym",
     ),
     StackLayer(
@@ -76,6 +80,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_registry_name="io.github.cdimurro/exergy-imperative",
         mcp_server_key="exergy-imperative",
         mcp_command="exergy-mcp",
+        mcp_tool_count=15,
         role="Exergy-Matching optimizer, circularity, biosphere, emissions, and economics",
     ),
     StackLayer(
@@ -88,13 +93,19 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_registry_name="io.github.cdimurro/information-physics",
         mcp_server_key="information-physics",
         mcp_command="information-physics-mcp",
-        role="Observation channels, identifiability, Value of Information, Real-Value Accounts",
+        mcp_tool_count=10,
+        role=(
+            "Physical-economic decision engine (act_now vs check_first, exact MCKP "
+            "capital allocation, VoI, RBI & non-compensatory accounting)"
+        ),
     ),
 )
 
 PYTHON_LAYERS: tuple[StackLayer, ...] = tuple(
     layer for layer in STACK_LAYERS if layer.pypi is not None
 )
+
+TOTAL_MCP_TOOLS: int = sum(layer.mcp_tool_count for layer in PYTHON_LAYERS)
 
 
 def installed_versions() -> dict[str, str | None]:
@@ -115,7 +126,8 @@ def build_mcp_config(*, mode: str = "uvx", client: str = "claude") -> dict[str, 
         raise ValueError(f"Unsupported mode {mode!r}; expected 'uvx' or 'local'.")
     if client not in {"claude", "cursor", "vscode", "raw"}:
         raise ValueError(
-            f"Unsupported client {client!r}; expected 'claude', 'cursor', 'vscode', or 'raw'."
+            f"Unsupported client {client!r}; "
+            "expected 'claude', 'cursor', 'vscode', or 'raw'."
         )
 
     servers: dict[str, dict[str, Any]] = {}
@@ -144,12 +156,24 @@ def build_mcp_config(*, mode: str = "uvx", client: str = "claude") -> dict[str, 
     return {"mcpServers": servers}
 
 
+from .setup import (  # noqa: E402
+    SUPPORTED_CLIENTS,
+    get_skill_markdown,
+    install_agent_skill,
+    setup_agents,
+)
+
 __all__ = [
     "EXERGY_FACTOR_URL",
     "PYTHON_LAYERS",
     "STACK_LAYERS",
+    "SUPPORTED_CLIENTS",
+    "TOTAL_MCP_TOOLS",
     "StackLayer",
     "__version__",
     "build_mcp_config",
+    "get_skill_markdown",
+    "install_agent_skill",
     "installed_versions",
+    "setup_agents",
 ]
