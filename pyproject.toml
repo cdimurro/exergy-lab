@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exergy-lab"
-version = "0.2.0"
+version = "0.2.1"
 description = "One-command installer, auto-configurator, and unified CLI for the 5-layer open-source Exergy Lab stack (60 read-only MCP tools + bundled Agent Skill)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -86,3 +86,6 @@ testpaths = ["tests"]
 [tool.ruff]
 target-version = "py311"
 line-length = 88
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

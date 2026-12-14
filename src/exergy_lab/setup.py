@@ -167,7 +167,7 @@ def merge_mcp_config_file(
         raw = target_path.read_text(encoding="utf-8").strip()
         existing = json.loads(raw) if raw else {}
         if not isinstance(existing, dict):
-            raise ValueError(f"Expected JSON object in {target_path}")
+            raise TypeError(f"Expected JSON object in {target_path}")
     else:
         existing = {}
 
@@ -175,7 +175,7 @@ def merge_mcp_config_file(
     if section is None:
         section = {}
     if not isinstance(section, dict):
-        raise ValueError(f"Expected JSON object at {root_key!r} in {target_path}")
+        raise TypeError(f"Expected JSON object at {root_key!r} in {target_path}")
 
     merged_section = dict(section)
     merged_section.update(incoming[root_key])
