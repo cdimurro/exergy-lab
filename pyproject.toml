@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exergy-lab"
+version = "0.1.0"
+description = "One-command installer and unified CLI for the open-source Exergy Lab thermodynamic, physical-ledger, optimization, and information-physics stack."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+  { name = "Christopher DiMurro", email = "chrisdimurro@gmail.com" },
+]
+keywords = [
+  "exergy",
+  "thermodynamics",
+  "energy-quality",
+  "second-law",
+  "circularity",
+  "information-physics",
+  "mcp",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+  "quantity-and-quality>=0.14.0",
+  "exergy-ledger>=0.4.1",
+  "exergy-imperative>=0.8.0",
+  "information-physics>=0.1.0",
+]
+
+[project.optional-dependencies]
+mcp = [
+  "quantity-and-quality[mcp]>=0.14.0",
+  "exergy-ledger[mcp]>=0.4.1",
+  "exergy-imperative[mcp]>=0.8.0",
+  "information-physics>=0.1.0",
+]
+all = [
+  "quantity-and-quality[all]>=0.14.0",
+  "exergy-ledger[parquet,excel,mcp,fluids]>=0.4.1",
+  "exergy-imperative[all]>=0.8.0",
+  "information-physics>=0.1.0",
+]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.12",
+  "build>=1.2",
+  "twine>=5.0",
+]
+
+[project.scripts]
+exergy-lab = "exergy_lab.cli:main"
+
+[project.urls]
+Homepage = "https://exergyfactor.com"
+Repository = "https://github.com/cdimurro/exergy-lab"
+Issues = "https://github.com/cdimurro/exergy-lab/issues"
+Documentation = "https://github.com/cdimurro/exergy-lab#readme"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88

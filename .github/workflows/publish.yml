@@ -1,0 +1,41 @@
+name: Publish
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify release tag matches pyproject.toml version
+        if: github.event_name == 'release'
+        shell: python
+        run: |
+          import os, tomllib
+          tag = os.environ["GITHUB_REF_NAME"]
+          with open("pyproject.toml", "rb") as f:
+              version = tomllib.load(f)["project"]["version"]
+          expected = f"v{version}"
+          assert tag == expected, f"Release tag {tag!r} != expected {expected!r}"
+      - name: Install dev dependencies and run checks
+        run: |
+          python -m pip install -e ".[dev]"
+          python -m ruff check src tests
+          python -m ruff format --check src tests
+          python -m pytest -q
+      - name: Build distribution
+        run: |
+          python -m build
+          python -m twine check dist/*
+      - name: Publish to PyPI via OIDC Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@release/v1
