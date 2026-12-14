@@ -122,7 +122,7 @@ def test_cli_doctor_and_download_db(
         "information-physics",
     }
 
-    import exergy_ledger.db_cache as db_cache
+    from exergy_ledger import db_cache
 
     fake_db = tmp_path / "exergy_ledger.sqlite"
 

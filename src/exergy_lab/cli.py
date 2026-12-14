@@ -9,8 +9,9 @@ import os
 import shutil
 import sqlite3
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 from . import (
     EXERGY_FACTOR_URL,
@@ -53,7 +54,7 @@ def _find_mcp_command(command: str) -> str | None:
 def _check_ledger_db() -> dict[str, Any]:
     try:
         from exergy_ledger.db_cache import resolve_db_path
-    except Exception as exc:  # pragma: no cover - defensive import guard
+    except (ImportError, AttributeError) as exc:  # pragma: no cover
         return {"available": False, "path": None, "records": 0, "error": str(exc)}
 
     db_path = resolve_db_path()
@@ -66,7 +67,7 @@ def _check_ledger_db() -> dict[str, Any]:
         finally:
             conn.close()
         return {"available": True, "path": str(db_path), "records": count}
-    except Exception as exc:
+    except (sqlite3.Error, OSError) as exc:
         return {
             "available": False,
             "path": str(db_path),
@@ -112,7 +113,7 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         try:
             importlib.import_module(layer.import_name)
             import_ok = True
-        except Exception as exc:
+        except (ImportError, OSError, RuntimeError) as exc:
             import_error = str(exc)
             all_ok = False
 
