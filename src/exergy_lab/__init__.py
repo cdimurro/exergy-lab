@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from importlib import metadata
 from typing import Any
 
-__version__ = "0.2.2"
+__version__ = "0.2.3"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 

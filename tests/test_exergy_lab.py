@@ -82,6 +82,9 @@ def test_skill_markdown_is_packaged_and_synced():
     assert "query_biosphere_restoration" in md
     assert "inspect_catalog" in md
     assert "evaluate_stranded_asset_tool" in md
+    assert "optimize_material_design" in md
+    assert "optimize_thermal_pinch" in md
+    assert "optimize_system_design" in md
     repo_skill = (
         Path(__file__).resolve().parents[1]
         / ".agents"

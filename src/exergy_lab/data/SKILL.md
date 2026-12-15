@@ -1,16 +1,17 @@
 ---
 name: exergy-lab
-description: End-to-end 4-layer Exergy Lab workflow for energy, thermodynamics, physical-state data, circularity/biosphere optimization, and real-world capital allocation decisions across all 60 read-only MCP tools (quantity-and-quality, exergy-ledger, exergy-imperative, information-physics).
+description: End-to-end 4-layer Exergy Lab workflow for energy, thermodynamics, physical-state data, material design, thermal pinch, system design optimization, circularity/biosphere screening, and real-world capital allocation decisions across all 60 read-only MCP tools (quantity-and-quality, exergy-ledger, exergy-imperative, information-physics).
 ---
 
 # Exergy Lab Agent Skill (60 MCP Tools Across 4 Servers)
 
 Use this skill whenever a user asks about energy efficiency, electrification,
-industrial heat, cooling, thermodynamic limits, material circularity,
-decarbonization trade-offs, sensor/audit ROI, or real-world energy capital
-allocation. Never guess thermodynamic quality (`fx`), never invent temperatures
-for `F0` blind records, and never blend dollars with physical units or safety
-guardrails.
+industrial heat, cooling, thermodynamic limits, material design or selection,
+pinch analysis, system/cycle/electrochemical/synfuel/biofuel optimization,
+material circularity, decarbonization trade-offs, sensor/audit ROI, or
+real-world energy capital allocation. Never guess thermodynamic quality (`fx`),
+never invent temperatures for `F0` blind records, and never blend dollars with
+physical units or safety guardrails.
 
 ## The 4-Layer Tool Chain (60 Tools Exact)
 
@@ -42,17 +43,27 @@ Chain the four MCP servers in physical-to-economic order:
   recycling vs. virgin ore thermodynamic baselines (full binary Gibbs separation
   work including both target and gangue/solvent terms, never simplified $RT_0 \ln(1/x)$).
 
-### 3. Optimize Engineering, Circularity & Biosphere — `exergy-imperative` (18 tools)
-- Call `capabilities`, `inspect_catalog` (`kind="profiles" | "public_datasets" |
-  "technology_packs" | "technology_pack_default_coverage" |
-  "public_health_benefit_factors"`), and `describe_workflow` when running
-  multi-step recipes via `run_workflow` (prefer `validate-only` or `dry-run`
-  before `execute`).
-- Call `optimize_exergy_matching_tool`, `screen_material_circularity_tool`,
-  `assess_biosphere_impact_tool`, `screen_restoration_option_tool`, and
-  `evaluate_stranded_asset_tool` to rank engineering, restoration, and
-  capital-stranding interventions while keeping exergy, emissions, pollutant
-  hazards, and economics distinct.
+### 3. Optimize Engineering, Material & System Design — `exergy-imperative` (18 tools)
+- Call `capabilities` and `inspect_catalog` (`kind="profiles" | "datasets" |
+  "technology_packs" | "pack_coverage" | "health_factors" | "materials" |
+  "system_models" | "workflow" | "search"`) for discovery, and `run_workflow`
+  (with optional `outputs={...}`) for recipes and reports (prefer `validate-only`
+  or `dry-run` before `execute`).
+- **Material design (`optimize_material_design`)**: Run Ashby structural/thermal/
+  electrical/storage selection + lifecycle exergy Pareto optimization
+  (`mode="selection"`), Voigt/Reuss/Halpin-Tsai composite bounds
+  (`mode="composite"`), or multi-layer conduction/convection thermal stacks
+  (`mode="thermal_stack"`).
+- **Thermal integration (`optimize_thermal_pinch`)**: Run exact Linnhoff Problem
+  Table pinch analysis, Grand Composite Curve, across-pinch heat pump screening,
+  and $\Delta T_{\min}$ exergy-vs-area Pareto sweeps.
+- **System design (`optimize_system_design`)**: Run constrained parametric
+  optimization & sensitivity analysis across 18 Second-Law models (industrial
+  thermal/power cycles, electrochemical/electronics loops, and synthetic/biofuel
+  processes) or Tsatsaronis/Van Gool flowsheet bottleneck diagnosis (`mode="diagnose"`).
+- **Matching, circularity & biosphere**: Call `optimize_exergy_matching_tool`,
+  `screen_material_circularity_tool`, `assess_biosphere_impact_tool`,
+  `screen_restoration_option_tool`, and `evaluate_stranded_asset_tool`.
 
 ### 4. Close the Loop on Real-World Capital Decisions — `information-physics` (10 tools)
 - **Single project (`evaluate_decision_policy`)**: Pass uncertain physical `worlds`
