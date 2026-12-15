@@ -1,17 +1,18 @@
 ---
 name: exergy-lab
-description: End-to-end 4-layer Exergy Lab workflow for energy, thermodynamics, physical-state data, material design, thermal pinch, system design optimization, circularity/biosphere screening, and real-world capital allocation decisions across all 60 read-only MCP tools (quantity-and-quality, exergy-ledger, exergy-imperative, information-physics).
+description: End-to-end 4-layer Exergy Lab workflow for energy, thermodynamics, physical-state data, 15 keyless open scientific APIs, material design, thermal pinch, system design optimization, circularity/byproduct valorization, biosphere screening, and real-world capital allocation decisions across all 60 read-only MCP tools (quantity-and-quality, exergy-ledger, exergy-imperative, information-physics).
 ---
 
 # Exergy Lab Agent Skill (60 MCP Tools Across 4 Servers)
 
 Use this skill whenever a user asks about energy efficiency, electrification,
 industrial heat, cooling, thermodynamic limits, material design or selection,
-pinch analysis, system/cycle/electrochemical/synfuel/biofuel optimization,
-material circularity, decarbonization trade-offs, sensor/audit ROI, or
-real-world energy capital allocation. Never guess thermodynamic quality (`fx`),
-never invent temperatures for `F0` blind records, and never blend dollars with
-physical units or safety guardrails.
+live scientific/materials/climate/grid/emissions API lookups, pinch analysis,
+system/cycle/electrochemical/synfuel/biofuel optimization, material circularity
+or industrial byproduct valorization, decarbonization trade-offs, sensor/audit
+ROI, or real-world energy capital allocation. Never guess thermodynamic quality
+(`fx`), never invent temperatures for `F0` blind records, and never blend
+dollars with physical units or safety guardrails.
 
 ## The 4-Layer Tool Chain (60 Tools Exact)
 
@@ -43,17 +44,25 @@ Chain the four MCP servers in physical-to-economic order:
   recycling vs. virgin ore thermodynamic baselines (full binary Gibbs separation
   work including both target and gangue/solvent terms, never simplified $RT_0 \ln(1/x)$).
 
-### 3. Optimize Engineering, Material & System Design — `exergy-imperative` (18 tools)
+### 3. Optimize Engineering, Material & System Design + Live Open Scientific Data — `exergy-imperative` (18 tools)
 - Call `capabilities` and `inspect_catalog` (`kind="profiles" | "datasets" |
   "technology_packs" | "pack_coverage" | "health_factors" | "materials" |
-  "system_models" | "workflow" | "search"`) for discovery, and `run_workflow`
-  (with optional `outputs={...}`) for recipes and reports (prefer `validate-only`
-  or `dry-run` before `execute`).
+  "system_models" | "open_sources" | "live_lookup" | "byproducts" | "workflow" |
+  "search"`) for discovery, and `run_workflow` (with optional `outputs={...}`)
+  for recipes and reports (prefer `validate-only` or `dry-run` before `execute`).
+- **15 keyless open scientific & engineering APIs (`inspect_catalog`)**:
+  Call `inspect_catalog(kind="open_sources")` to list all 15 keyless cached APIs
+  with SHA-256 provenance, and `inspect_catalog(kind="live_lookup", source=...,
+  query={...})` to fetch normalized Second-Law SI data from Materials Project,
+  NIST JARVIS-DFT, Materials Cloud MC3D, NOMAD (OPTIMADE), NIH PubChem, NASA
+  POWER, Open-Meteo, EU JRC PVGIS, USGS Water Services, US EPA TRI & GHGRP,
+  Fraunhofer ISE Energy-Charts, UK Carbon Intensity, World Bank, and OpenAlex.
 - **Material design (`optimize_material_design`)**: Run Ashby structural/thermal/
   electrical/storage selection + lifecycle exergy Pareto optimization
-  (`mode="selection"`), Voigt/Reuss/Halpin-Tsai composite bounds
-  (`mode="composite"`), or multi-layer conduction/convection thermal stacks
-  (`mode="thermal_stack"`).
+  (`mode="selection"`, with optional `live_materials=[...]` resolved via OPTIMADE
+  and 92-element Szargut chemical exergy), Voigt/Reuss/Halpin-Tsai composite
+  bounds (`mode="composite"`), or multi-layer conduction/convection thermal
+  stacks (`mode="thermal_stack"`).
 - **Thermal integration (`optimize_thermal_pinch`)**: Run exact Linnhoff Problem
   Table pinch analysis, Grand Composite Curve, across-pinch heat pump screening,
   and $\Delta T_{\min}$ exergy-vs-area Pareto sweeps.
@@ -61,8 +70,12 @@ Chain the four MCP servers in physical-to-economic order:
   optimization & sensitivity analysis across 18 Second-Law models (industrial
   thermal/power cycles, electrochemical/electronics loops, and synthetic/biofuel
   processes) or Tsatsaronis/Van Gool flowsheet bottleneck diagnosis (`mode="diagnose"`).
-- **Matching, circularity & biosphere**: Call `optimize_exergy_matching_tool`,
-  `screen_material_circularity_tool`, `assess_biosphere_impact_tool`,
+- **Circularity, byproduct valorization & biosphere**: Call
+  `optimize_exergy_matching_tool`, `screen_material_circularity_tool` (supports
+  auto-resolved molar mass via 92-element Szargut chemistry or PubChem, plus
+  `mode="byproduct"` across 18 curated F1 industrial waste/byproduct valorization
+  pathways computing drying penalty, transport break-even km, displaced exergy,
+  avoided entropy, CO2e, and net `$/t`), `assess_biosphere_impact_tool`,
   `screen_restoration_option_tool`, and `evaluate_stranded_asset_tool`.
 
 ### 4. Close the Loop on Real-World Capital Decisions — `information-physics` (10 tools)

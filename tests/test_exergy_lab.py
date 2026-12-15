@@ -85,6 +85,9 @@ def test_skill_markdown_is_packaged_and_synced():
     assert "optimize_material_design" in md
     assert "optimize_thermal_pinch" in md
     assert "optimize_system_design" in md
+    assert "open_sources" in md
+    assert "live_lookup" in md
+    assert "byproducts" in md
     repo_skill = (
         Path(__file__).resolve().parents[1]
         / ".agents"
