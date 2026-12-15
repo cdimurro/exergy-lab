@@ -19,6 +19,7 @@ from exergy_lab import (
     setup_agents,
 )
 from exergy_lab.cli import main as cli_main
+from exergy_lab.release import UV_PYTHON
 from exergy_lab.setup import merge_mcp_config_file
 
 
@@ -56,12 +57,19 @@ def test_build_mcp_config_variants(client: str, mode: str):
         "exergy-imperative",
         "information-physics",
     }
-    for entry in servers.values():
+    for layer in PYTHON_LAYERS:
+        entry = servers[layer.mcp_server_key]
         if client == "vscode":
             assert entry["type"] == "stdio"
         if mode == "uvx":
             assert entry["command"] == "uvx"
-            assert entry["args"][0] == "--from"
+            assert entry["args"] == [
+                "--python",
+                UV_PYTHON,
+                "--from",
+                layer.requirement,
+                layer.mcp_command,
+            ]
         else:
             assert entry["command"].endswith("-mcp")
             assert entry["args"] == []
@@ -220,6 +228,7 @@ def test_cli_version_setup_skill_mcp_config_and_demo_prompt(
                 "vscode",
                 "--mode",
                 "local",
+                "--portable",
                 "--write",
                 str(out_file),
             ]
@@ -269,7 +278,7 @@ def test_cli_doctor_and_download_db(
 def test_cli_setup_prewarms_ledger_before_writing_configs(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ):
-    from exergy_lab import cli as cli_mod
+    from exergy_lab import setup_cli as cli_mod
 
     events: list[str] = []
     fake_db = tmp_path / "exergy_ledger.sqlite"
@@ -334,7 +343,7 @@ def test_uvx_mode_resolves_absolute_uvx_path(
     cfg = json.loads(target.read_text(encoding="utf-8"))
     for entry in cfg["mcpServers"].values():
         assert entry["command"] == str(fake_uvx)
-        assert entry["args"][0] == "--from"
+        assert entry["args"][:3] == ["--python", UV_PYTHON, "--from"]
 
 
 def test_codex_toml_merge_is_non_destructive_and_idempotent(
@@ -357,7 +366,10 @@ def test_codex_toml_merge_is_non_destructive_and_idempotent(
         'args = ["-y", "other-mcp"]\n\n'
         '[mcp_servers."exergy-ledger"]\n'
         'command = "old-uvx"\n'
-        'args = ["stale"]\n',
+        'args = ["stale"]\n'
+        "enabled = false\n"
+        '[mcp_servers."exergy-ledger".env]\n'
+        'KEEP_ME = "yes"\n',
         encoding="utf-8",
     )
 
@@ -371,12 +383,13 @@ def test_codex_toml_merge_is_non_destructive_and_idempotent(
     parsed = tomllib.loads(raw)
     assert parsed["model"] == "gpt-5"
     assert parsed["mcp_servers"]["my_other_tool"]["command"] == "npx"
-    assert parsed["mcp_servers"]["exergy-ledger"]["command"] == "/abs/bin/uvx"
-    assert parsed["mcp_servers"]["exergy-ledger"]["args"] == [
-        "--from",
-        "exergy-ledger",
-        "exergy-ledger-mcp",
-    ]
+    assert "exergy-ledger" in res["conflicts"]
+    assert parsed["mcp_servers"]["exergy-ledger"] == {
+        "command": "old-uvx",
+        "args": ["stale"],
+        "enabled": False,
+        "env": {"KEEP_ME": "yes"},
+    }
     assert set(parsed["mcp_servers"].keys()) == {
         "my_other_tool",
         "quantity-and-quality",
@@ -388,6 +401,8 @@ def test_codex_toml_merge_is_non_destructive_and_idempotent(
     # Re-running merge is idempotent
     res2 = merge_mcp_config_file(cfg_path, config_format="codex", mode="uvx")
     assert res2["total_servers_in_file"] == 5
+    assert res2["servers_written"] == []
+    assert cfg_path.read_text(encoding="utf-8") == raw
 
 
 def test_opencode_and_multi_harness_detection(
@@ -427,7 +442,14 @@ def test_opencode_and_multi_harness_detection(
     assert "existing" in oc["mcp"]
     assert oc["mcp"]["exergy-imperative"] == {
         "type": "local",
-        "command": ["/abs/bin/uvx", "--from", "exergy-imperative", "exergy-mcp"],
+        "command": [
+            "/abs/bin/uvx",
+            "--python",
+            UV_PYTHON,
+            "--from",
+            "exergy-imperative==0.11.2rc1",
+            "exergy-mcp",
+        ],
         "enabled": True,
     }
     gemini = json.loads(

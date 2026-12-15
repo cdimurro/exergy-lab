@@ -2,7 +2,7 @@
 
 `exergy-lab` is the umbrella installer, auto-configurator (`exergy-lab setup`),
 Agent Skill distributor (`exergy-lab skill`), and unified CLI for the 5-layer
-open-source Exergy Lab stack (**60 read-only MCP tools exact**: `14 + 18 + 18 + 10`).
+open-source Exergy Lab stack (**60 MCP tools exact**: `14 + 18 + 18 + 10`).
 
 ## Stack Invariants
 
@@ -12,7 +12,10 @@ open-source Exergy Lab stack (**60 read-only MCP tools exact**: `14 + 18 + 18 + 
    servers.
 2. **Non-destructive auto-configuration**: `exergy-lab setup` must never
    overwrite or delete unrelated MCP servers in a user's client config JSON.
-   Always preserve existing keys and support `--dry-run`.
+   Preserve comments in JSONC clients, retain fields it does not own (env,
+   disabled/enabled), and report customized or conflicting transports instead of
+   replacing them. Support `--dry-run`, atomic writes, and no-overwrite
+   `mcp-config --write`.
 3. **Canonical physical & accounting boundaries**: Canonical `T0 = 20.0 C`
    (293.15 K); never invent temperatures for `F0` rows; keep energy quantity
    (`MWh`), exergy quality (`fx`, `MWh_ex`, `MJ/K`), real currency (`USD`),

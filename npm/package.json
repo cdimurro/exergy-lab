@@ -1,0 +1,47 @@
+{
+  "name": "exergy-lab",
+  "version": "0.3.5",
+  "exergyLabPythonVersion": "0.3.4rc2",
+  "description": "npx launcher for the Exergy Lab CLI (60 deterministic thermodynamic, physical-state, optimization, and decision MCP tools + Agent Skill).",
+  "keywords": [
+    "exergy",
+    "exergy-factor",
+    "thermodynamics",
+    "energy-quality",
+    "second-law",
+    "efficiency",
+    "mcp",
+    "ai-agents",
+    "cli"
+  ],
+  "homepage": "https://exergyfactor.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cdimurro/exergy-lab.git",
+    "directory": "npm"
+  },
+  "bugs": {
+    "url": "https://github.com/cdimurro/exergy-lab/issues"
+  },
+  "license": "MIT",
+  "author": "Exergy Lab",
+  "bin": {
+    "exergy-lab": "./bin/exergy-lab.js"
+  },
+  "files": [
+    "bin/",
+    "lib/",
+    "wheels/",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -1,64 +1,70 @@
-"""Executable path resolution and non-destructive MCP config format adapters."""
+"""Durable MCP launch specs and client config adapters."""
 
 from __future__ import annotations
 
 import json
 import os
-import re
 import shutil
 import sys
 import tomllib
 from pathlib import Path
 from typing import Any
 
-from . import PYTHON_LAYERS
+from . import PYTHON_LAYERS, build_mcp_config
+from ._config_edit import (
+    atomic_write,
+    edit_json_config,
+    has_transport_conflict,
+    is_cache_path,
+)
+from .release import uvx_args
+
+_cache_path = is_cache_path  # internal alias kept for the resolver call sites
+
+_ROOT_KEYS = {
+    "claude": "mcpServers",
+    "cursor": "mcpServers",
+    "vscode": "servers",
+    "opencode": "mcp",
+}
 
 
 def is_ephemeral_uvx_env() -> bool:
-    """Return True when running inside a temporary uvx archive/build environment."""
-    exe = str(Path(sys.executable).resolve()).replace("\\", "/").lower()
-    return "/uv/cache/archive-v" in exe or "/uv/cache/builds-v" in exe
+    # POSIX venv interpreters may symlink out of the cache into the base install.
+    return is_cache_path(sys.executable) or is_cache_path(sys.prefix)
 
 
 def resolve_local_mcp_executable(command: str) -> str | None:
-    """Resolve an installed console script to an absolute path when non-ephemeral."""
+    """Use scripts next to this interpreter, not another installation on PATH."""
     if is_ephemeral_uvx_env():
         return None
-    scripts_dir = Path(sys.executable).resolve().parent
     suffix = ".exe" if os.name == "nt" else ""
-    local_candidate = scripts_dir / f"{command}{suffix}"
-    if local_candidate.exists():
-        return str(local_candidate)
-    found = shutil.which(command)
-    if not found:
-        return None
-    norm = found.replace("\\", "/").lower()
-    if "/uv/cache/archive-v" in norm or "/uv/cache/builds-v" in norm:
-        return None
-    return found
+    candidate = Path(sys.executable).absolute().parent / f"{command}{suffix}"
+    if candidate.is_file() and not is_cache_path(candidate.resolve()):
+        return str(candidate)
+    return None
 
 
 def resolve_uvx_executable(home: Path | None = None) -> str | None:
-    """Resolve `uvx` to an absolute path so GUI apps with stripped PATH can launch it."""
+    """Resolve uvx once so a GUI can run it without the installer shell's PATH."""
+    h = home or Path.home()
+    suffix = ".exe" if os.name == "nt" else ""
+    name = f"uvx{suffix}"
+    candidates = [
+        h / ".local" / "bin" / name,
+        h / ".cargo" / "bin" / name,
+    ]
+    if os.name != "nt":
+        candidates.extend(
+            Path(base) / name for base in ("/opt/homebrew/bin", "/usr/local/bin")
+        )
     found = shutil.which("uvx")
     if found:
-        return str(Path(found).resolve())
-    h = home or Path.home()
-    if os.name == "nt":
-        candidates = [
-            h / ".local" / "bin" / "uvx.exe",
-            h / ".cargo" / "bin" / "uvx.exe",
-        ]
-    else:
-        candidates = [
-            h / ".local" / "bin" / "uvx",
-            h / ".cargo" / "bin" / "uvx",
-            Path("/opt/homebrew/bin/uvx"),
-            Path("/usr/local/bin/uvx"),
-        ]
+        candidates.insert(0, Path(found))
     for candidate in candidates:
-        if candidate.is_file():
-            return str(candidate)
+        path = candidate.absolute()
+        if path.is_file() and not _cache_path(path) and not _cache_path(path.resolve()):
+            return str(path)
     return None
 
 
@@ -68,215 +74,91 @@ def resolve_server_commands(
     home: Path | None = None,
     resolve_paths: bool = True,
 ) -> dict[str, tuple[str, list[str]]]:
-    """Return `{server_key: (command, args)}` for all 4 Exergy Lab MCP servers."""
+    """Return `{server_key: (command, args)}` for the release manifest."""
     if mode not in {"uvx", "local"}:
         raise ValueError(f"Unsupported mode {mode!r}; expected 'uvx' or 'local'.")
-    uvx_cmd = (
-        resolve_uvx_executable(home=home) if (mode == "uvx" and resolve_paths) else None
+    uvx = (
+        resolve_uvx_executable(home=home) if mode == "uvx" and resolve_paths else "uvx"
     )
-    resolved: dict[str, tuple[str, list[str]]] = {}
+    if not uvx:
+        raise ValueError(
+            "Cannot locate a durable uvx executable. Install uv and rerun with uvx on PATH."
+        )
+    result = {}
     for layer in PYTHON_LAYERS:
-        assert layer.mcp_server_key is not None
-        assert layer.mcp_command is not None
-        assert layer.pypi is not None
+        assert layer.mcp_server_key and layer.mcp_command
         if mode == "uvx":
-            resolved[layer.mcp_server_key] = (
-                uvx_cmd or "uvx",
-                ["--from", layer.pypi, layer.mcp_command],
+            result[layer.mcp_server_key] = (
+                uvx,
+                uvx_args(layer),
             )
         else:
-            local_cmd = (
+            cmd = (
                 resolve_local_mcp_executable(layer.mcp_command)
                 if resolve_paths
-                else None
+                else layer.mcp_command
             )
-            resolved[layer.mcp_server_key] = (local_cmd or layer.mcp_command, [])
-    return resolved
+            if not cmd:
+                raise ValueError(
+                    f"Missing persistent {layer.mcp_command} beside this interpreter. "
+                    "Install exergy-lab persistently or use --mode uvx."
+                )
+            result[layer.mcp_server_key] = (cmd, [])
+    return result
 
 
-def _read_json_object(target_path: Path) -> tuple[dict[str, Any], bool]:
-    existed = target_path.exists()
-    if not existed:
-        return {}, False
-    raw = target_path.read_text(encoding="utf-8").strip()
-    existing = json.loads(raw) if raw else {}
-    if not isinstance(existing, dict):
-        raise TypeError(f"Expected JSON object in {target_path}")
-    return existing, True
-
-
-def merge_json_servers_file(
-    target_path: Path,
-    *,
-    config_format: str,
-    mode: str,
-    home: Path | None = None,
-    dry_run: bool = False,
-) -> dict[str, Any]:
-    """Non-destructively merge into `mcpServers` (claude/cursor) or `servers` (vscode)."""
-    root_key = "servers" if config_format == "vscode" else "mcpServers"
-    commands = resolve_server_commands(mode, home=home, resolve_paths=True)
-    incoming_section: dict[str, dict[str, Any]] = {}
-    for key, (cmd, args) in commands.items():
-        entry: dict[str, Any] = {"command": cmd, "args": args}
-        if config_format == "vscode":
-            entry = {"type": "stdio", **entry}
-        incoming_section[key] = entry
-
-    existing, existed = _read_json_object(target_path)
-    section = existing.get(root_key)
-    if section is None:
-        section = {}
-    if not isinstance(section, dict):
-        raise TypeError(f"Expected JSON object at {root_key!r} in {target_path}")
-
-    merged_section = dict(section)
-    merged_section.update(incoming_section)
-    merged = dict(existing)
-    merged[root_key] = merged_section
-
-    if not dry_run:
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        target_path.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
-
-    return {
-        "path": str(target_path),
-        "format": config_format,
-        "root_key": root_key,
-        "existed": existed,
-        "servers_written": sorted(incoming_section.keys()),
-        "total_servers_in_file": len(merged_section),
-        "dry_run": dry_run,
-    }
-
-
-def merge_opencode_json_file(
-    target_path: Path,
-    *,
-    mode: str,
-    home: Path | None = None,
-    dry_run: bool = False,
-) -> dict[str, Any]:
-    """Non-destructively merge into OpenCode's `mcp` schema (`type: local`)."""
-    root_key = "mcp"
-    commands = resolve_server_commands(mode, home=home, resolve_paths=True)
-    incoming_section: dict[str, dict[str, Any]] = {
-        key: {"type": "local", "command": [cmd, *args], "enabled": True}
+def _codex_blocks(commands: dict[str, tuple[str, list[str]]]) -> str:
+    return "\n".join(
+        f'[mcp_servers."{key}"]\ncommand = {json.dumps(cmd, ensure_ascii=False)}\n'
+        f"args = {json.dumps(args, ensure_ascii=False)}\n"
         for key, (cmd, args) in commands.items()
-    }
-
-    existing, existed = _read_json_object(target_path)
-    section = existing.get(root_key)
-    if section is None:
-        section = {}
-    if not isinstance(section, dict):
-        raise TypeError(f"Expected JSON object at {root_key!r} in {target_path}")
-
-    merged_section = dict(section)
-    merged_section.update(incoming_section)
-    merged = dict(existing)
-    merged[root_key] = merged_section
-
-    if not dry_run:
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        target_path.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
-
-    return {
-        "path": str(target_path),
-        "format": "opencode",
-        "root_key": root_key,
-        "existed": existed,
-        "servers_written": sorted(incoming_section.keys()),
-        "total_servers_in_file": len(merged_section),
-        "dry_run": dry_run,
-    }
-
-
-def _toml_str(value: str) -> str:
-    return json.dumps(value)
+    )
 
 
 def render_codex_toml_blocks(
-    mode: str = "uvx",
-    *,
-    home: Path | None = None,
-    resolve_paths: bool = False,
+    mode: str = "uvx", *, home: Path | None = None, resolve_paths: bool = False
 ) -> str:
     """Render `[mcp_servers."<key>"]` TOML blocks for Codex CLI."""
-    commands = resolve_server_commands(mode, home=home, resolve_paths=resolve_paths)
-    blocks: list[str] = []
+    return _codex_blocks(
+        resolve_server_commands(mode, home=home, resolve_paths=resolve_paths)
+    )
+
+
+def _merge_codex(
+    raw: str, commands: dict[str, tuple[str, list[str]]]
+) -> tuple[str, list[str], dict[str, str], int]:
+    existing = tomllib.loads(raw).get("mcp_servers", {})
+    if not isinstance(existing, dict):
+        raise ValueError("Expected mcp_servers to be a TOML table")
+    additions = {}
+    conflicts = {}
     for key, (cmd, args) in commands.items():
-        args_toml = ", ".join(_toml_str(a) for a in args)
-        blocks.append(
-            f'[mcp_servers."{key}"]\ncommand = {_toml_str(cmd)}\nargs = [{args_toml}]\n'
-        )
-    return "\n".join(blocks)
-
-
-_TOML_HEADER_RE = re.compile(r"^\s*\[([^\[\]]+)\]\s*(?:#.*)?$")
-
-
-def _strip_existing_codex_tables(raw: str, keys: set[str]) -> str:
-    """Remove existing `[mcp_servers.<key>]` blocks while preserving all other TOML."""
-    target_headers = set()
-    for key in keys:
-        target_headers.add(f"mcp_servers.{key}")
-        target_headers.add(f'mcp_servers."{key}"')
-        target_headers.add(f"mcp_servers.'{key}'")
-
-    kept: list[str] = []
-    skipping = False
-    for line in raw.splitlines(keepends=True):
-        m = _TOML_HEADER_RE.match(line)
-        if m is not None:
-            header = m.group(1).strip()
-            skipping = header in target_headers or any(
-                header.startswith(prefix + ".") for prefix in target_headers
+        if key not in existing:
+            additions[key] = (cmd, args)
+            continue
+        entry = existing[key]
+        if (
+            not isinstance(entry, dict)
+            or has_transport_conflict(entry, expected_type="stdio")
+            or entry.get("command") != cmd
+            or entry.get("args", []) != args
+        ):
+            conflicts[key] = (
+                "Existing Codex entry differs; update its command and args manually."
             )
-        if not skipping:
-            kept.append(line)
-    return "".join(kept).rstrip()
-
-
-def merge_codex_toml_file(
-    target_path: Path,
-    *,
-    mode: str,
-    home: Path | None = None,
-    dry_run: bool = False,
-) -> dict[str, Any]:
-    """Non-destructively merge `[mcp_servers."<name>"]` entries into Codex `config.toml`."""
-    existed = target_path.exists()
-    raw = target_path.read_text(encoding="utf-8") if existed else ""
-    if raw.strip():
-        tomllib.loads(raw)
-
-    commands = resolve_server_commands(mode, home=home, resolve_paths=True)
-    server_keys = set(commands.keys())
-    prefix = _strip_existing_codex_tables(raw, server_keys)
-    new_blocks = render_codex_toml_blocks(mode, home=home, resolve_paths=True)
-    rendered = f"{prefix}\n\n{new_blocks}" if prefix else new_blocks
-    if not rendered.endswith("\n"):
-        rendered += "\n"
-
-    parsed = tomllib.loads(rendered)
-    mcp_table = parsed.get("mcp_servers", {})
-
-    if not dry_run:
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        target_path.write_text(rendered, encoding="utf-8")
-
-    return {
-        "path": str(target_path),
-        "format": "codex",
-        "root_key": "mcp_servers",
-        "existed": existed,
-        "servers_written": sorted(server_keys),
-        "total_servers_in_file": len(mcp_table)
-        if isinstance(mcp_table, dict)
-        else len(server_keys),
-        "dry_run": dry_run,
-    }
+    if not additions:
+        return raw, [], conflicts, len(existing)
+    rendered = raw + ("\n\n" if raw else "") + _codex_blocks(additions)
+    try:
+        tomllib.loads(rendered)
+    except tomllib.TOMLDecodeError:
+        conflicts.update(
+            dict.fromkeys(
+                additions, "Codex table cannot be extended in place; merge manually."
+            )
+        )
+        return raw, [], conflicts, len(existing)
+    return rendered, list(additions), conflicts, len(existing) + len(additions)
 
 
 def merge_mcp_config_file(
@@ -287,22 +169,43 @@ def merge_mcp_config_file(
     home: Path | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Non-destructively merge the 4 Exergy Lab MCP servers into a client config file."""
+    """Edit only launcher values in recognized entries; leave other entries intact."""
+    if config_format not in {*_ROOT_KEYS, "codex"}:
+        raise ValueError(f"Unsupported config_format {config_format!r}.")
+    existed = target_path.exists()
+    if target_path.is_symlink():
+        raise ValueError("Config is a symlink; merge the resolved target manually.")
+    original = target_path.read_bytes() if existed else None
+    raw = original.decode("utf-8-sig") if original is not None else ""
+    commands = resolve_server_commands(mode, home=home)
     if config_format == "codex":
-        return merge_codex_toml_file(target_path, mode=mode, home=home, dry_run=dry_run)
-    if config_format == "opencode":
-        return merge_opencode_json_file(
-            target_path, mode=mode, home=home, dry_run=dry_run
+        root = "mcp_servers"
+        rendered, changed, conflicts, total = _merge_codex(raw, commands)
+    else:
+        root = _ROOT_KEYS[config_format]
+        incoming = build_mcp_config(client=config_format, mode=mode)[root]
+        for key, (cmd, args) in commands.items():
+            if config_format == "opencode":
+                incoming[key]["command"] = [cmd, *args]
+            else:
+                incoming[key].update(command=cmd, args=args)
+        rendered, changed, conflicts, total = edit_json_config(
+            raw, root, incoming, config_format=config_format
         )
-    if config_format in {"claude", "cursor", "vscode"}:
-        return merge_json_servers_file(
-            target_path,
-            config_format=config_format,
-            mode=mode,
-            home=home,
-            dry_run=dry_run,
+    if not dry_run and rendered != raw:
+        encoding = (
+            "utf-8-sig"
+            if original and original.startswith(b"\xef\xbb\xbf")
+            else "utf-8"
         )
-    raise ValueError(
-        f"Unsupported config_format {config_format!r}; "
-        "expected 'claude', 'cursor', 'vscode', 'opencode', or 'codex'."
-    )
+        atomic_write(target_path, rendered.encode(encoding), original)
+    return {
+        "path": str(target_path),
+        "format": config_format,
+        "root_key": root,
+        "existed": existed,
+        "servers_written": sorted(changed),
+        "total_servers_in_file": total,
+        "conflicts": conflicts,
+        "dry_run": dry_run,
+    }

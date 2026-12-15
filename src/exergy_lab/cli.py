@@ -3,28 +3,25 @@
 from __future__ import annotations
 
 import argparse
-import importlib
 import json
-import os
-import shutil
-import sqlite3
 import sys
 from collections.abc import Sequence
-from pathlib import Path
-from typing import Any
 
 from . import (
     EXERGY_FACTOR_URL,
-    PYTHON_LAYERS,
     STACK_LAYERS,
     SUPPORTED_CLIENTS,
     TOTAL_MCP_TOOLS,
     __version__,
-    build_mcp_config,
-    get_skill_markdown,
-    install_agent_skill,
     installed_versions,
-    setup_agents,
+)
+from .doctor import EXIT_CODES, diagnose
+from .release import release_manifest
+from .setup_cli import (
+    _cmd_download_db,
+    _cmd_mcp_config,
+    _cmd_setup,
+    _cmd_skill,
 )
 
 DEMO_PROMPT = """\
@@ -32,8 +29,10 @@ Use all four Exergy Lab MCP servers together on this industrial capital decision
 
 1. Call exergy-ledger (`query_ledger` or `find_electrification_opportunities`) to find
    a high-volume EU industrial low-temperature (<100 C) process-heat demand stream and
-   flag any F0 (unstated temperature) physical blindness.
-2. Call quantity-and-quality (`assess_exergy_match`) to compute the Gouy-Stodola exergy
+   flag any F0 (unstated temperature) physical blindness. If the load is F0, do not
+   calculate point exergy for the record. Keep any separately stated scenarios labeled
+   as assumptions, or recommend a measurement before computing a point estimate.
+2. For a temperature-resolved observation or separately labeled scenario, call quantity-and-quality (`assess_exergy_match`) to compute the Gouy-Stodola exergy
    destruction (MWh_ex) and entropy generation (MJ/K) of serving that load with a
    900 C gas boiler versus an 85 C industrial heat pump at T0 = 20 C.
 3. Call exergy-imperative (`optimize_exergy_matching_tool` and
@@ -48,41 +47,6 @@ Use all four Exergy Lab MCP servers together on this industrial capital decision
 Keep energy quantity, exergy quality (fx, MWh_ex), emissions, safety guardrails, and
 real currency strictly separate.
 """
-
-
-def _find_mcp_command(command: str) -> str | None:
-    found = shutil.which(command)
-    if found:
-        return found
-    scripts_dir = Path(sys.executable).resolve().parent
-    suffix = ".exe" if os.name == "nt" else ""
-    candidate = scripts_dir / f"{command}{suffix}"
-    return str(candidate) if candidate.exists() else None
-
-
-def _check_ledger_db() -> dict[str, Any]:
-    try:
-        from exergy_ledger.db_cache import resolve_db_path
-    except (ImportError, AttributeError) as exc:  # pragma: no cover
-        return {"available": False, "path": None, "records": 0, "error": str(exc)}
-
-    db_path = resolve_db_path()
-    if not db_path.exists():
-        return {"available": False, "path": str(db_path), "records": 0}
-    try:
-        conn = sqlite3.connect(db_path)
-        try:
-            count = int(conn.execute("SELECT COUNT(*) FROM records").fetchone()[0])
-        finally:
-            conn.close()
-        return {"available": True, "path": str(db_path), "records": count}
-    except (sqlite3.Error, OSError) as exc:
-        return {
-            "available": False,
-            "path": str(db_path),
-            "records": 0,
-            "error": str(exc),
-        }
 
 
 def _cmd_version(args: argparse.Namespace) -> int:
@@ -115,202 +79,65 @@ def _cmd_version(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_manifest(_args: argparse.Namespace) -> int:
+    print(json.dumps(release_manifest(), indent=2))
+    return 0
+
+
 def _cmd_doctor(args: argparse.Namespace) -> int:
-    versions = installed_versions()
-    checks: list[dict[str, Any]] = []
-    all_ok = True
-
-    for layer in PYTHON_LAYERS:
-        assert layer.pypi is not None
-        assert layer.import_name is not None
-        assert layer.mcp_command is not None
-        import_ok = False
-        import_error: str | None = None
-        try:
-            importlib.import_module(layer.import_name)
-            import_ok = True
-        except (ImportError, OSError, RuntimeError) as exc:
-            import_error = str(exc)
-            all_ok = False
-
-        cmd_path = _find_mcp_command(layer.mcp_command)
-        checks.append(
-            {
-                "layer": layer.layer,
-                "package": layer.pypi,
-                "version": versions.get(layer.pypi),
-                "import_ok": import_ok,
-                "import_error": import_error,
-                "mcp_command": layer.mcp_command,
-                "mcp_command_on_path": cmd_path is not None,
-                "mcp_tool_count": layer.mcp_tool_count,
-                "mcp_registry_name": layer.mcp_registry_name,
-            }
-        )
-
-    db_status = _check_ledger_db()
-    payload = {
-        "ok": all_ok,
-        "exergy_lab": __version__,
-        "python": sys.version.split()[0],
-        "total_mcp_tools": TOTAL_MCP_TOOLS,
-        "uvx_available": shutil.which("uvx") is not None,
-        "ledger_db": db_status,
-        "packages": checks,
-    }
+    payload = diagnose(
+        strict=args.strict, requested_mode=args.mode, timeout=args.timeout
+    )
+    payload.update(exergy_lab=__version__, python=sys.version.split()[0])
     if args.json:
         print(json.dumps(payload, indent=2))
     else:
-        print(
-            f"Exergy Lab Doctor (v{__version__}, Python {payload['python']}, "
-            f"{TOTAL_MCP_TOOLS} MCP tools)"
-        )
-        for item in checks:
-            mark = "OK" if item["import_ok"] else "FAIL"
-            ver = item["version"] or "missing"
-            mcp_mark = "on PATH" if item["mcp_command_on_path"] else "not on PATH"
+        print(f"Exergy Lab Doctor ({payload['mode']}): {payload['status']}")
+        if payload["launch_error"]:
+            print(f"  [FAIL] {payload['launch_error']}")
+        for pkg in payload["packages"]:
+            protocol = pkg.get("protocol", {})
+            if args.strict:
+                detail = (
+                    f"{protocol['observed_tools']} MCP tools responding"
+                    if protocol.get("ok")
+                    else protocol.get("error", "launchers unavailable")
+                )
+                version = protocol.get("runtime_version", "unknown")
+            else:
+                detail = pkg["import_error"] or "importable; protocol not checked"
+                version = pkg["version"] or "missing"
             print(
-                f"  [{mark}] Layer {item['layer']} {item['package']}=={ver} "
-                f"({item['mcp_command']}: {mcp_mark}, {item['mcp_tool_count']} tools)"
+                f"  {pkg['package']} {version} (expected {pkg['expected_version']}): {detail}"
             )
-        if db_status["available"]:
+        ledger = payload["ledger_db"]
+        if ledger["available"]:
+            label = (
+                "verified" if ledger["verified"] else "present; integrity not checked"
+            )
             print(
-                f"  [OK]   SQLite Ledger cached: {db_status['path']} "
-                f"({db_status['records']:,} records)"
+                f"  SQLite Ledger ({label}): {ledger['path']} ({ledger['records']:,} records)"
             )
         else:
-            print(
-                "  [INFO] SQLite Ledger not cached locally yet "
-                "(auto-downloads on first MCP run, or run 'exergy-lab download-db')"
-            )
-    return 0 if all_ok else 1
-
-
-def _cmd_download_db(args: argparse.Namespace) -> int:
-    from exergy_ledger.db_cache import download_published_db
-
-    path = download_published_db(
-        args.output,
-        version=args.version,
-        force=args.force,
-    )
-    payload = {
-        "ok": True,
-        "db_path": str(path),
-        "bytes": path.stat().st_size,
-    }
-    if args.json:
-        print(json.dumps(payload, indent=2))
-    else:
-        print(f"Exergy Ledger SQLite ready -> {path} ({payload['bytes']:,} bytes)")
-    return 0
-
-
-def _prewarm_ledger_db() -> dict[str, Any]:
-    """Best-effort pre-warm of the Exergy Ledger SQLite cache before writing MCP configs."""
-    try:
-        from exergy_ledger.db_cache import download_published_db
-
-        db_path = download_published_db()
-        return {
-            "ok": True,
-            "path": str(db_path),
-            "bytes": db_path.stat().st_size,
-        }
-    except Exception as exc:
-        return {
-            "ok": False,
-            "skipped": True,
-            "error": str(exc),
-        }
-
-
-def _cmd_setup(args: argparse.Namespace) -> int:
-    project_dir = Path(args.project).resolve() if args.project else None
-    clients = [args.client] if args.client else ["auto"]
-    ledger_db: dict[str, Any] | None = None
-    # Pre-warm before writing MCP configs so clients hot-reloading mcp.json connect immediately.
-    if not args.dry_run and not args.skip_db:
-        ledger_db = _prewarm_ledger_db()
-    result = setup_agents(
-        clients=clients,
-        mode=args.mode,
-        project_dir=project_dir,
-        install_skills=not args.skip_skills,
-        dry_run=args.dry_run,
-    )
-    if ledger_db is not None:
-        result["ledger_db"] = ledger_db
-    if args.json:
-        print(json.dumps(result, indent=2))
-        return 0
-
-    prefix = "[DRY RUN] " if result["dry_run"] else ""
-    print(
-        f"{prefix}Exergy Lab Setup (mode={result['mode']}, "
-        f"{result['total_mcp_tools']} MCP tools)"
-    )
-    for item in result["clients"]:
-        action = "updated" if item["existed"] else "created"
-        print(f"  [MCP]   {item['client']:<15} {action} -> {item['path']}")
-    for sk in result["skills"]:
-        action = "updated" if sk["existed"] else "created"
-        print(f"  [SKILL] exergy-lab      {action} -> {sk['path']}")
-    if "ledger_db" in result:
-        if result["ledger_db"].get("ok"):
-            print(f"  [DB]    SQLite cached   -> {result['ledger_db']['path']}")
-        else:
-            print(
-                "  [DB]    SQLite pre-warm skipped "
-                f"({result['ledger_db'].get('error', 'offline')}); "
-                "run 'exergy-lab download-db' later"
-            )
-    other = result.get("detected_other_harnesses") or []
-    if other:
-        print(
-            "  [INFO]  Also detected SKILL.md-compatible harness(es): "
-            f"{', '.join(other)} (shared ~/.agents/skills/exergy-lab/SKILL.md installed; "
-            "run 'exergy-lab mcp-config' for manual MCP JSON/TOML)"
-        )
-    print("Restart your AI client to activate all 60 Exergy Lab MCP tools.")
-    return 0
-
-
-def _cmd_skill(args: argparse.Namespace) -> int:
-    if args.install is not None:
-        project_dir = Path(args.install).resolve() if args.install else None
-        written = install_agent_skill(project_dir=project_dir, dry_run=args.dry_run)
-        if args.json:
-            print(json.dumps({"ok": True, "skills": written}, indent=2))
-        else:
-            for item in written:
-                print(f"Installed Exergy Lab SKILL.md -> {item['path']}")
-        return 0
-    print(get_skill_markdown(), end="")
-    return 0
-
-
-def _cmd_mcp_config(args: argparse.Namespace) -> int:
-    if args.format == "codex":
-        from .adapters import render_codex_toml_blocks
-
-        rendered = render_codex_toml_blocks(mode=args.mode)
-    else:
-        cfg = build_mcp_config(mode=args.mode, client=args.format)
-        rendered = json.dumps(cfg, indent=2) + "\n"
-    if args.write:
-        target = Path(args.write)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(rendered, encoding="utf-8")
-        print(f"Wrote MCP config ({args.format}, mode={args.mode}) -> {target}")
-        return 0
-    print(rendered, end="")
-    return 0
+            print(f"  [DB] {ledger['error']}")
+        if payload["status"] == "unchecked":
+            print("  Run 'exergy-lab doctor --strict' to check runtime readiness.")
+    return EXIT_CODES[payload["status"]]
 
 
 def _cmd_demo_prompt(_args: argparse.Namespace) -> int:
     print(DEMO_PROMPT, end="")
     return 0
+
+
+def _probe_timeout(value: str) -> int:
+    try:
+        timeout = int(value)
+    except ValueError:
+        timeout = 0
+    if not 1 <= timeout <= 120:
+        raise argparse.ArgumentTypeError("expected 1 to 120 seconds")
+    return timeout
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -331,7 +158,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="Verify imports, MCP entrypoints, and local SQLite ledger cache.",
     )
     doc.add_argument("--json", action="store_true", help="Emit JSON output.")
+    doc.add_argument(
+        "--strict",
+        action="store_true",
+        help="Run actual bounded MCP and SQLite probes.",
+    )
+    doc.add_argument("--mode", choices=("auto", "local", "uvx"), default="auto")
+    doc.add_argument(
+        "--timeout",
+        type=_probe_timeout,
+        default=30,
+        help="Seconds per server (1-120; default: 30).",
+    )
     doc.set_defaults(func=_cmd_doctor)
+
+    sub.add_parser(
+        "manifest", help="Print the candidate release manifest as JSON."
+    ).set_defaults(func=_cmd_manifest)
 
     dl = sub.add_parser(
         "download-db",
@@ -419,9 +262,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Launch servers via uvx (default) or installed local scripts.",
     )
     mc.add_argument(
+        "--portable",
+        action="store_true",
+        help="Emit PATH-relative command names for templates.",
+    )
+    mc.add_argument(
         "--write",
         default=None,
-        help="Write the JSON config to a file path instead of stdout.",
+        help="Write a new config file instead of stdout; never overwrite.",
     )
     mc.set_defaults(func=_cmd_mcp_config)
 

@@ -1,0 +1,2 @@
+include .agents/skills/exergy-lab/SKILL.md
+include examples/industrial_heat.py

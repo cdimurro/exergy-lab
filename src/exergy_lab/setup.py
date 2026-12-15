@@ -11,6 +11,7 @@ from . import PYTHON_LAYERS, TOTAL_MCP_TOOLS
 from .adapters import (
     merge_mcp_config_file,
     resolve_local_mcp_executable,
+    resolve_server_commands,
 )
 
 SUPPORTED_CLIENTS: tuple[str, ...] = (
@@ -60,23 +61,35 @@ def resolve_mode(mode: str = "auto") -> str:
     return "local" if _all_local_mcp_commands_available() else "uvx"
 
 
+def _is_real_home(home: Path) -> bool:
+    return home == Path.home()
+
+
 def _user_app_data(home: Path) -> Path:
     if sys.platform == "win32":
         appdata = os.environ.get("APPDATA")
-        return Path(appdata) if appdata else home / "AppData" / "Roaming"
+        if appdata and _is_real_home(home):
+            return Path(appdata)
+        return home / "AppData" / "Roaming"
     if sys.platform == "darwin":
         return home / "Library" / "Application Support"
     return home / ".config"
 
 
 def _opencode_user_config_path(home: Path) -> Path:
-    xdg = home / ".config" / "opencode" / "opencode.json"
-    legacy = home / ".opencode" / "opencode.json"
-    if xdg.exists() or xdg.parent.exists():
-        return xdg
-    if legacy.exists() or legacy.parent.exists():
-        return legacy
-    return xdg
+    xdg_base = (
+        Path(os.environ["XDG_CONFIG_HOME"])
+        if os.environ.get("XDG_CONFIG_HOME") and _is_real_home(home)
+        else home / ".config"
+    )
+    folders = [xdg_base / "opencode", home / ".opencode"]
+    for folder in folders:
+        for filename in ("opencode.jsonc", "opencode.json"):
+            if (folder / filename).exists():
+                return folder / filename
+        if folder.exists():
+            return folder / "opencode.json"
+    return folders[0] / "opencode.json"
 
 
 def client_config_target(
@@ -115,6 +128,8 @@ def client_config_target(
         return h / ".codex" / "config.toml", "codex"
     if client == "opencode":
         if project_dir is not None:
+            if (project_dir / "opencode.jsonc").exists():
+                return project_dir / "opencode.jsonc", "opencode"
             return project_dir / "opencode.json", "opencode"
         return _opencode_user_config_path(h), "opencode"
     if client == "gemini-cli":
@@ -244,28 +259,42 @@ def setup_agents(
         fallback_used = False
 
     configured: list[dict[str, Any]] = []
+    launch_error = None
+    try:
+        resolve_server_commands(resolved_mode, home=home)
+    except ValueError as exc:
+        launch_error = str(exc)
     for client in chosen:
+        if launch_error:
+            break
         path, fmt = client_config_target(client, home=home, project_dir=project_dir)
-        entry = merge_mcp_config_file(
-            path,
-            config_format=fmt,
-            mode=resolved_mode,
-            home=home,
-            dry_run=dry_run,
-        )
+        try:
+            entry = merge_mcp_config_file(
+                path,
+                config_format=fmt,
+                mode=resolved_mode,
+                home=home,
+                dry_run=dry_run,
+            )
+        except (OSError, ValueError, RecursionError) as exc:
+            entry = {"path": str(path), "error": str(exc), "servers_written": []}
         entry["client"] = client
         configured.append(entry)
 
     skills = (
         install_agent_skill(home=home, project_dir=project_dir, dry_run=dry_run)
-        if install_skills
+        if install_skills and not launch_error
         else []
     )
     other_harnesses = (
         [] if project_dir is not None else detect_skill_only_harnesses(home=home)
     )
     return {
-        "ok": True,
+        "ok": not launch_error
+        and not any(
+            entry.get("error") or entry.get("conflicts") for entry in configured
+        ),
+        "launch_error": launch_error,
         "mode": resolved_mode,
         "total_mcp_tools": TOTAL_MCP_TOOLS,
         "dry_run": dry_run,

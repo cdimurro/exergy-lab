@@ -1,6 +1,6 @@
 ---
 name: exergy-lab
-description: End-to-end 4-layer Exergy Lab workflow for energy, thermodynamics, physical-state data, 15 keyless open scientific APIs, material design, thermal pinch, system design optimization, circularity/byproduct valorization, biosphere screening, and real-world capital allocation decisions across all 60 read-only MCP tools (quantity-and-quality, exergy-ledger, exergy-imperative, information-physics).
+description: End-to-end 4-layer Exergy Lab workflow for energy, thermodynamics, physical-state data, 15 keyless open scientific APIs, material design, thermal pinch, system design optimization, circularity/byproduct valorization, biosphere screening, and real-world capital allocation decisions across all 60 MCP tools (quantity-and-quality, exergy-ledger, exergy-imperative, information-physics).
 ---
 
 # Exergy Lab Agent Skill (60 MCP Tools Across 4 Servers)
@@ -28,7 +28,7 @@ Chain the four MCP servers in physical-to-economic order:
 - **Rule**: Keep empirical rows separate from `reference_calculation` rows, preserve
   interval bounds (including open-ended `>1000 C` bins), and **never invent a
   temperature for an `F0` (`temperature_basis = not_stated`) row** — carry the
-  candidate physical states into Layer 5 as uncertain `worlds`.
+  candidate physical states into Information Physics as explicitly assumed `worlds`.
 
 ### 2. Compute Exact Thermodynamics — `quantity-and-quality` (14 tools)
 - Use `thermal_exergy`, `cooling_exergy`, `calculate_stream`, and `account_energy`
@@ -48,8 +48,11 @@ Chain the four MCP servers in physical-to-economic order:
 - Call `capabilities` and `inspect_catalog` (`kind="profiles" | "datasets" |
   "technology_packs" | "pack_coverage" | "health_factors" | "materials" |
   "system_models" | "open_sources" | "live_lookup" | "byproducts" | "workflow" |
-  "search"`) for discovery, and `run_workflow` (with optional `outputs={...}`)
-  for recipes and reports (prefer `validate-only` or `dry-run` before `execute`).
+  "search"`) for discovery, and `run_workflow` for recipes and in-response
+  reports (prefer `validate-only` or `dry-run` before `execute`). MCP accepts
+  `outputs` only as a validate-only/dry-run preflight, never writes an artifact,
+  and rejects `execute` with output paths. For an explicitly authorized
+  path-based export, use the Imperative Python API or CLI instead.
 - **15 keyless open scientific & engineering APIs (`inspect_catalog`)**:
   Call `inspect_catalog(kind="open_sources")` to list all 15 keyless cached APIs
   with SHA-256 provenance, and `inspect_catalog(kind="live_lookup", source=...,
@@ -90,12 +93,29 @@ Chain the four MCP servers in physical-to-economic order:
   real capital cap (`budget_currency`, optional `max_projects`,
   `capital_basis="expected"|"worst_case_peak"`) across `act_now` tiers and
   `check_first` playbooks via exact MCKP while quarantining guardrail-blocked projects.
+- **Render the decision record first**: Show `decision_record.display` verbatim
+  before explaining a single-project or portfolio result. Preserve each named
+  requirement on follow-up. Keep an unresolved requirement `null`; an unrelated
+  pass or a favorable inspection does not verify it. Do not recommend action
+  when the decision record is missing. No screening result grants approval or
+  spending authority. Use the `information-physics policy` or `allocate` CLI to
+  display the deterministic record independently of chat.
 - **Standalone measurement & compute audits**: Use `price_measurement`,
   `rank_measurement_portfolio`, `evaluate_resource_bounded_identifiability`,
   `evaluate_channel_identification`, `compute_channel_projection`, and
   `build_real_value_account`.
 - **Audit seal**: Mint and verify tamper-evident SHA-256 passports with
   `export_value_case` and `verify_value_case`.
+
+## Network, caches and files
+
+Physics and decision calculations return data in the response. Ledger startup
+may fetch and cache the released SQLite asset. Imperative live lookups and
+calculations that resolve live inputs may contact external services and write
+their local caches. A local calculation or a dry-run is not a blanket sandbox
+for explicit live-source calls. Do not send private input to public data sources.
+Hosted Advisor attachment and file tools are separate from the MCP workflow;
+do not infer file, publication or spending authorization from tool availability.
 
 ## Non-Negotiable Reporting Rules
 
@@ -105,5 +125,5 @@ Chain the four MCP servers in physical-to-economic order:
    **named safety/permit guardrails**, and **affected parties** strictly separate.
 3. Any breached (`false`) or unverified (`null`) guardrail blocks admissibility
    regardless of dollar ROI.
-4. State explicitly that tool outputs are verified engineering/decision support,
+4. State explicitly that tool outputs are engineering and decision screening,
    not autonomous spending or execution authority.

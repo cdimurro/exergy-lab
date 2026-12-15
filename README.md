@@ -14,41 +14,36 @@ physical-economic capital decisions.
 
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
-**Zero-install one-liner with `uvx` (handles Python 3.11+ and PEP 668 automatically on macOS, Linux, and Windows):**
+**Recommended: install persistently with `uv`.** These commands target the
+`0.3.4rc2` release; a public install requires all pinned releases to be on PyPI.
 
 ```bash
-uvx --python 3.11 exergy-lab
+uv tool install --python 3.11 "exergy-lab==0.3.4rc2"
+exergy-lab setup --dry-run
+exergy-lab setup
+exergy-lab doctor --strict
 ```
 
-**Or install persistently with `uv`:**
+For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.3.4rc2" setup`.
+It writes an absolute `uvx` path with version-pinned server arguments, not
+temporary executables from the uv cache. Evicting that cache may require
+downloading packages again. If you move or uninstall uv, rerun setup with the
+new uv location. Python developers can instead run
+`python -m pip install "exergy-lab==0.3.4rc2"` in their persistent environment and use
+`python -m exergy_lab setup` (Windows: `py -m exergy_lab setup` when the launcher
+selects that environment).
 
-```bash
-uv tool install --python 3.11 exergy-lab
-exergy-lab
-```
+Setup can generate configuration for Claude Desktop, Claude Code, Codex,
+OpenCode, Cursor, Windsurf, VS Code, Factory Droid, Gemini CLI, Cline, and Roo
+Code. These are config generators, not certifications of native client support.
+Use `--client` to upgrade one client at a time. Setup installs the bundled
+agent skill and makes a best-effort attempt to pre-cache the Ledger database.
+`--skip-db` avoids that fetch during setup; it does not put uvx or a running
+server offline. To diagnose missing data, run `exergy-lab download-db`, or set
+`EXERGY_LEDGER_DB` to the absolute path to a verified offline copy.
 
-**Or with `pip` (for Python developers importing `quantity_quality`, `exergy_ledger`, `exergy_imperative`, `information_physics`):**
-
-```bash
-pip install exergy-lab
-exergy-lab
-```
-
-*(If `exergy-lab` is not on your shell `PATH`, run `python -m exergy_lab` or `py -m exergy_lab`.)*
-
-- Running `exergy-lab` pre-warms the verified Exergy Ledger SQLite cache
-  (best-effort; pass `--skip-db` for offline setup), auto-detects installed AI
-  harnesses (**Claude Desktop, Claude Code, Codex, OpenCode, Cursor, Windsurf,
-  VS Code, Factory Droid, Gemini CLI, Cline, Roo Code**), non-destructively
-  registers all 4 MCP servers (**60 read-only tools exact**) with resolved
-  absolute executable paths, and installs the bundled `exergy-lab` Agent Skill
-  (`SKILL.md`).
-
-For optional extras (CoolProp real fluids, Parquet, Excel, PDF reports, FastAPI):
-
-```bash
-pip install "exergy-lab[all]"
-```
+CoolProp fluid calculations are included in the base and the pinned uvx
+config. Optional file/data features are available through `exergy-lab[all]`.
 
 ## The 5-Layer Exergy Lab Stack (60 MCP Tools Exact)
 
@@ -59,44 +54,18 @@ pip install "exergy-lab[all]"
 | 3 | [`cdimurro/exergy-ledger`](https://github.com/cdimurro/exergy-ledger) | [`exergy-ledger`](https://pypi.org/project/exergy-ledger/) | `exergy_ledger` | `exergy-ledger` / `exergy-ledger-mcp` | **18** | 3.11+ | Unified 3-domain physical-state SQLite database (20,113 rows, explicit `F0` tiers) |
 | 4 | [`cdimurro/the-exergy-imperative`](https://github.com/cdimurro/the-exergy-imperative) | [`exergy-imperative`](https://pypi.org/project/exergy-imperative/) | `exergy_imperative` | `exergy` / `exergy-imperative` / `exergy-mcp` | **18** | 3.11+ | Material/pinch/system design optimization, 15 keyless open scientific APIs, 92-element Szargut chemistry, 18 byproduct valorization pathways, circularity, biosphere & economics |
 | 5 | [`cdimurro/information-physics`](https://github.com/cdimurro/information-physics) | [`information-physics`](https://pypi.org/project/information-physics/) | `information_physics` | `information-physics` / `information-physics-mcp` | **10** | 3.9+ | Physical-economic decision engine (`act_now` vs `check_first`, exact MCKP capital allocation, VoI, RBI & non-compensatory accounting) |
-| **Total** | | | | | **60** | **3.11+** | **All 4 Python packages are live on PyPI and the official MCP Registry (`io.github.cdimurro/*`)** |
+| **Total** | | | | | **60** | **3.11+** | **All 4 Python packages are published on PyPI and listed in the official MCP Registry (`io.github.cdimurro/*`)** |
 
 ## End-to-End Python Example (All 4 Layers)
 
-Flow one empirical industrial heat record from `exergy_ledger` through `quantity_quality`,
-`exergy_imperative`, and `information_physics`:
-
-```python
-from exergy_ledger.db_cache import ensure_published_db
-from exergy_ledger.storage import query_sqlite
-from quantity_quality import assess_exergy_match, thermal_exergy_factor_c
-from exergy_imperative import optimize_exergy_matching
-from information_physics import DecisionOption, WorldState, evaluate_decision_policy, sensor_channel
-
-row = query_sqlite(ensure_published_db(), geo_code="DEU", carrier="heat_unspecified", limit=1)[0]
-t_lo, t_hi = row["source_c_min"] or 100.0, row["source_c_max"] or 400.0
-match = assess_exergy_match(
-    source_fx=thermal_exergy_factor_c(900.0, 20.0),
-    demand_fx=thermal_exergy_factor_c(t_lo, 20.0),
-    demand_energy=1000.0,
-)
-plan = optimize_exergy_matching(demand_energy_mwh=1000.0, demand_temp_c=t_lo)
-worlds = [WorldState("low_T", f"{t_lo:.0f} C", 0.0, 0.6), WorldState("high_T", f"{t_hi:.0f} C", 0.0, 0.4)]
-policy = evaluate_decision_policy(
-    case_id=row["record_id"], title="Boiler vs heat-pump retrofit", worlds=worlds,
-    options=[
-        DecisionOption("keep", "Keep boiler", 0.0, {"low_T": 0.0, "high_T": 0.0}, is_safe_fallback=True),
-        DecisionOption(
-            "heat_pump", "Install heat pump", 120_000.0, {"low_T": 280_000.0, "high_T": 40_000.0},
-            exergy_avoided_by_world={"low_T": match.exergy_destroyed, "high_T": 20.0},
-            guardrails_by_world={"low_T": {"compressor_limit": True}, "high_T": {"compressor_limit": False}},
-        ),
-    ],
-    checks=[sensor_channel("thermocouple_audit", worlds, accuracy=1.0, cost=2_200.0)],
-)
-print(f"{row['record_id']} | destroyed={match.exergy_destroyed:.1f} MWh_ex | best={plan.best_option_name} | verdict={policy.verdict}")
-# IHEU-01887 | destroyed=535.7 MWh_ex | best=waste-heat-cascade | verdict=check_first
-```
+Run [`python examples/industrial_heat.py`](examples/industrial_heat.py) from the
+source checkout after installing the suite and downloading the Ledger. The
+empirical output reports `IHEU-01887` with its published energy quantity and
+unknown (`F0`) temperature. It reports **no point exergy for that record**.
+The separate hypothetical 1,000 MWh retrofit explicitly assumes temperatures,
+boiler efficiency, heat-pump COP, payoff, guardrails and audit accuracy; none
+are observations about `IHEU-01887`. It uses the physics, engineering, and
+decision layers for screening, not permission to install or commit capital.
 
 ## Unified CLI
 
@@ -111,12 +80,15 @@ exergy-lab --skip-db                  # Skip SQLite ledger cache pre-warm (offli
 exergy-lab skill
 exergy-lab skill --install .
 
-# Inspect versions and verify imports, MCP entrypoints, and SQLite ledger cache
+# Inspect installed versions, exact launch requirements, and local readiness
 exergy-lab version
-exergy-lab doctor
-exergy-lab download-db
+exergy-lab manifest
+exergy-lab doctor                        # Fast local check; does not prove MCP readiness
+exergy-lab doctor --strict               # Actual stdio probes and pinned SQLite verification
+exergy-lab doctor --strict --mode uvx    # Verify the generated uvx launchers
+exergy-lab download-db                   # Dataset v0.4.3, separate from Ledger code 0.4.5rc1
 
-# Print raw copy-pasteable MCP JSON or a 4-server demo prompt
+# Print MCP JSON for this machine (or --portable templates) and a 4-server demo prompt
 exergy-lab mcp-config                 # Claude Desktop / Cursor (uvx)
 exergy-lab mcp-config --format vscode   # VS Code (.vscode/mcp.json)
 exergy-lab mcp-config --format codex    # Codex CLI (~/.codex/config.toml)
@@ -124,33 +96,55 @@ exergy-lab mcp-config --format opencode # OpenCode (opencode.json)
 exergy-lab demo-prompt
 ```
 
-## Copy-Paste MCP Configuration (Manual Option)
+## Manual config, upgrades and recovery
 
-```json
-{
-  "mcpServers": {
-    "quantity-and-quality": {
-      "command": "uvx",
-      "args": ["--from", "quantity-and-quality", "quantity-quality-mcp"]
-    },
-    "exergy-ledger": {
-      "command": "uvx",
-      "args": ["--from", "exergy-ledger", "exergy-ledger-mcp"]
-    },
-    "exergy-imperative": {
-      "command": "uvx",
-      "args": ["--from", "exergy-imperative", "exergy-mcp"]
-    },
-    "information-physics": {
-      "command": "uvx",
-      "args": ["--from", "information-physics", "information-physics-mcp"]
-    }
-  }
-}
+Generate the target client's config on the machine that will run it. Default
+output uses a resolved executable path. Use `--portable` only for templates
+where the client is known to have the executable on PATH. The Wizard/CLI
+launch specs belong in `exergy-lab manifest` (`uvx_servers`, `uv_tool_install`);
+any onboarding wizard or template should render those values rather than
+restate them. The Physics requirement includes `[fluids]`.
+
+```bash
+exergy-lab mcp-config --format vscode
+exergy-lab mcp-config --format codex
+exergy-lab mcp-config --format opencode
 ```
 
-`exergy-ledger-mcp` automatically downloads and SHA-256-verifies the published
-`exergy_ledger.sqlite` database into your local user cache on first startup.
+For an upgrade, back up your client config, run
+`uv tool install --upgrade --python 3.11 "exergy-lab==0.3.4rc2"` and preview setup.
+Setup preserves comments in VS Code and OpenCode JSONC and leaves unowned
+fields (such as environment settings and disabled states) in place.
+Conflicting transports or customized launch commands are skipped and reported;
+for existing Codex launchers with different commands/args, update those fields
+manually from `mcp-config --format codex`. Malformed files are left untouched.
+Setup atomically updates each changed config; if you need to roll back, restore
+your saved copy or remove only the four named entries. `mcp-config --write`
+creates a new file and does not overwrite an existing config.
+
+Strict doctor runs the launch specs for the selected mode, not arbitrary
+client config or user-defined launch commands. It checks runtime package pins,
+MCP initialization/ping/tool counts, a saturated-steam calculation, and a
+query against the exact Ledger database. Exit `0` indicates success, `1` a
+broken check, and `2` a degraded check (e.g. missing database); the fast check
+also returns `2` when the pinned dataset is absent. Strict mode does not
+auto-download the Ledger; uncached uvx runtime packages may still need network
+access. Strict success does not certify a native client or hosted Advisor.
+
+## Calculations, data access and files
+
+- Physics and decision tools calculate or return results in the response; a
+  returned export payload is not a user-file write or authority to act.
+- Ledger startup can fetch and cache the released database. Imperative live
+  lookups and calculation paths that request live inputs can contact external
+  sources and write cache entries; they are not offline calculations. Review
+  query inputs and provenance before using live sources.
+- Imperative `run_workflow` over MCP returns reports in the response. It
+  accepts `outputs` only as a validate-only/dry-run preflight, never writes an
+  artifact, and rejects `execute` with output paths. Explicit report export to
+  a path is available through the Imperative Python API and CLI. The hosted Advisor has
+  separate attachment and file-creation/editing tools with its own controls;
+  installing this suite does not grant Advisor file permissions.
 
 ## License
 
