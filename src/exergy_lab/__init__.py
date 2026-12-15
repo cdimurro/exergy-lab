@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from importlib import metadata
 from typing import Any
 
-__version__ = "0.2.1"
+__version__ = "0.2.2"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -67,7 +67,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_registry_name="io.github.cdimurro/exergy-ledger",
         mcp_server_key="exergy-ledger",
         mcp_command="exergy-ledger-mcp",
-        mcp_tool_count=21,
+        mcp_tool_count=18,
         role="Unified 3-domain physical-state SQLite database and verifiable RL gym",
     ),
     StackLayer(
@@ -80,7 +80,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_registry_name="io.github.cdimurro/exergy-imperative",
         mcp_server_key="exergy-imperative",
         mcp_command="exergy-mcp",
-        mcp_tool_count=15,
+        mcp_tool_count=18,
         role="Exergy-Matching optimizer, circularity, biosphere, emissions, and economics",
     ),
     StackLayer(

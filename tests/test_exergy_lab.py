@@ -33,7 +33,7 @@ def test_stack_metadata_covers_all_five_layers_and_exact_60_tools():
         "exergy-imperative",
         "information-physics",
     ]
-    assert [layer.mcp_tool_count for layer in PYTHON_LAYERS] == [14, 21, 15, 10]
+    assert [layer.mcp_tool_count for layer in PYTHON_LAYERS] == [14, 18, 18, 10]
     assert TOTAL_MCP_TOOLS == 60
 
 
@@ -79,6 +79,9 @@ def test_skill_markdown_is_packaged_and_synced():
     assert "name: exergy-lab" in md
     assert "60" in md
     assert "evaluate_decision_policy" in md
+    assert "query_biosphere_restoration" in md
+    assert "inspect_catalog" in md
+    assert "evaluate_stranded_asset_tool" in md
     repo_skill = (
         Path(__file__).resolve().parents[1]
         / ".agents"

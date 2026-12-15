@@ -16,12 +16,13 @@ guardrails.
 
 Chain the four MCP servers in physical-to-economic order:
 
-### 1. Ground Empirical Physical State — `exergy-ledger` (21 tools)
+### 1. Ground Empirical Physical State — `exergy-ledger` (18 tools)
 - Start with `describe_ledger` or `summarize_ledger` (use `scope="global_reconciled"`
   or `"canonical_leaf"` to avoid double-counting).
 - Query rows with `query_ledger`, `find_electrification_opportunities`,
-  `get_blindness_index`, `analyze_exergy_wedge`, `match_symbiosis`, or
-  `query_material_circularity` / `query_companion_prices` / `query_companion_projects`.
+  `get_blindness_index`, `analyze_exergy_wedge`, `match_symbiosis`,
+  `query_material_circularity`, `query_biosphere_restoration`,
+  `query_exergy_mismatch`, and `evaluate_accounting_case`.
 - **Rule**: Keep empirical rows separate from `reference_calculation` rows, preserve
   interval bounds (including open-ended `>1000 C` bins), and **never invent a
   temperature for an `F0` (`temperature_basis = not_stated`) row** — carry the
@@ -41,13 +42,17 @@ Chain the four MCP servers in physical-to-economic order:
   recycling vs. virgin ore thermodynamic baselines (full binary Gibbs separation
   work including both target and gangue/solvent terms, never simplified $RT_0 \ln(1/x)$).
 
-### 3. Optimize Engineering, Circularity & Biosphere — `exergy-imperative` (15 tools)
-- Call `capabilities` / `describe_workflow` when running multi-step recipes via
-  `run_workflow` (prefer `validate-only` or `dry-run` before `execute`).
+### 3. Optimize Engineering, Circularity & Biosphere — `exergy-imperative` (18 tools)
+- Call `capabilities`, `inspect_catalog` (`kind="profiles" | "public_datasets" |
+  "technology_packs" | "technology_pack_default_coverage" |
+  "public_health_benefit_factors"`), and `describe_workflow` when running
+  multi-step recipes via `run_workflow` (prefer `validate-only` or `dry-run`
+  before `execute`).
 - Call `optimize_exergy_matching_tool`, `screen_material_circularity_tool`,
-  `assess_biosphere_impact_tool`, and `public_health_benefit_factors` to rank
-  engineering interventions while keeping exergy, emissions, pollutant hazards,
-  and economics distinct.
+  `assess_biosphere_impact_tool`, `screen_restoration_option_tool`, and
+  `evaluate_stranded_asset_tool` to rank engineering, restoration, and
+  capital-stranding interventions while keeping exergy, emissions, pollutant
+  hazards, and economics distinct.
 
 ### 4. Close the Loop on Real-World Capital Decisions — `information-physics` (10 tools)
 - **Single project (`evaluate_decision_policy`)**: Pass uncertain physical `worlds`

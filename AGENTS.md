@@ -2,12 +2,12 @@
 
 `exergy-lab` is the umbrella installer, auto-configurator (`exergy-lab setup`),
 Agent Skill distributor (`exergy-lab skill`), and unified CLI for the 5-layer
-open-source Exergy Lab stack (**60 read-only MCP tools exact**: `14 + 21 + 15 + 10`).
+open-source Exergy Lab stack (**60 read-only MCP tools exact**: `14 + 18 + 18 + 10`).
 
 ## Stack Invariants
 
 1. **Exact 60-tool MCP budget**: `quantity-and-quality` (14) + `exergy-ledger`
-   (21) + `exergy-imperative` (15) + `information-physics` (10) = **60 tools**.
+   (18) + `exergy-imperative` (18) + `information-physics` (10) = **60 tools**.
    Keep `TOTAL_MCP_TOOLS` and `STACK_LAYERS` synchronized with the 4 underlying
    servers.
 2. **Non-destructive auto-configuration**: `exergy-lab setup` must never
