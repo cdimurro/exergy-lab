@@ -1,7 +1,7 @@
 {
   "name": "exergy-lab",
-  "version": "0.3.5",
-  "exergyLabPythonVersion": "0.3.4rc2",
+  "version": "0.3.6",
+  "exergyLabPythonVersion": "0.3.6",
   "description": "npx launcher for the Exergy Lab CLI (60 deterministic thermodynamic, physical-state, optimization, and decision MCP tools + Agent Skill).",
   "keywords": [
     "exergy",

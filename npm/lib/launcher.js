@@ -123,7 +123,7 @@ async function runCli(cliArgs, options = {}) {
       if (result.error) throw result.error;
       if (result.status !== 0) return typeof result.status === "number" ? result.status : 1;
       if (!plan.isReady()) {
-        throw new Error("The installed tool environment does not match the bundled RC2 versions");
+        throw new Error("The installed tool environment does not match the bundled versions");
       }
     } catch (error) {
       stderr.write(`Failed to install bundled Exergy Lab: ${error.message}\n`);

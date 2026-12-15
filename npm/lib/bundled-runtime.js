@@ -9,10 +9,10 @@ const { exergyLabPythonVersion } = require("../package.json");
 const wheelhouse = path.resolve(__dirname, "../wheels");
 const packages = {
   "exergy-lab": [exergyLabPythonVersion, "exergy-lab"],
-  "quantity-and-quality": ["0.14.4rc1", "quantity-quality-mcp"],
-  "exergy-ledger": ["0.4.5rc1", "exergy-ledger-mcp"],
-  "exergy-imperative": ["0.11.2rc1", "exergy-mcp"],
-  "information-physics": ["0.2.3rc2", "information-physics-mcp"],
+  "quantity-and-quality": ["0.14.4", "quantity-quality-mcp"],
+  "exergy-ledger": ["0.4.5", "exergy-ledger-mcp"],
+  "exergy-imperative": ["0.11.2", "exergy-mcp"],
+  "information-physics": ["0.2.3", "information-physics-mcp"],
 };
 const probeCode = [
   "import sys, importlib.metadata as m, json",
@@ -51,7 +51,7 @@ function buildInstallArgs(directory = wheelhouse) {
   const { files } = JSON.parse(readFileSync(path.join(directory, "manifest.json"), "utf8"));
   const expected = Object.entries(packages).map(([name, [pin]]) =>
     `${name.replaceAll("-", "_")}-${pin}-py3-none-any.whl`);
-  if (Object.keys(files).length !== expected.length) throw new Error("Expected five bundled RC2 wheels");
+  if (Object.keys(files).length !== expected.length) throw new Error("Expected five bundled wheels");
   const wheels = expected.map((name) => {
     const wheel = path.join(directory, name);
     if (!Object.hasOwn(files, name) ||

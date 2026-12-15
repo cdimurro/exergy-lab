@@ -15,21 +15,21 @@ physical-economic capital decisions.
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
 **Recommended: install persistently with `uv`.** These commands target the
-`0.3.4rc2` release; a public install requires all pinned releases to be on PyPI.
+`0.3.6` release; a public install requires all pinned releases to be on PyPI.
 
 ```bash
-uv tool install --python 3.11 "exergy-lab==0.3.4rc2"
+uv tool install --python 3.11 "exergy-lab==0.3.6"
 exergy-lab setup --dry-run
 exergy-lab setup
 exergy-lab doctor --strict
 ```
 
-For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.3.4rc2" setup`.
+For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.3.6" setup`.
 It writes an absolute `uvx` path with version-pinned server arguments, not
 temporary executables from the uv cache. Evicting that cache may require
 downloading packages again. If you move or uninstall uv, rerun setup with the
 new uv location. Python developers can instead run
-`python -m pip install "exergy-lab==0.3.4rc2"` in their persistent environment and use
+`python -m pip install "exergy-lab==0.3.6"` in their persistent environment and use
 `python -m exergy_lab setup` (Windows: `py -m exergy_lab setup` when the launcher
 selects that environment).
 
@@ -86,7 +86,7 @@ exergy-lab manifest
 exergy-lab doctor                        # Fast local check; does not prove MCP readiness
 exergy-lab doctor --strict               # Actual stdio probes and pinned SQLite verification
 exergy-lab doctor --strict --mode uvx    # Verify the generated uvx launchers
-exergy-lab download-db                   # Dataset v0.4.3, separate from Ledger code 0.4.5rc1
+exergy-lab download-db                   # Dataset v0.4.3, separate from Ledger code 0.4.5
 
 # Print MCP JSON for this machine (or --portable templates) and a 4-server demo prompt
 exergy-lab mcp-config                 # Claude Desktop / Cursor (uvx)
@@ -112,7 +112,7 @@ exergy-lab mcp-config --format opencode
 ```
 
 For an upgrade, back up your client config, run
-`uv tool install --upgrade --python 3.11 "exergy-lab==0.3.4rc2"` and preview setup.
+`uv tool install --upgrade --python 3.11 "exergy-lab==0.3.6"` and preview setup.
 Setup preserves comments in VS Code and OpenCode JSONC and leaves unowned
 fields (such as environment settings and disabled states) in place.
 Conflicting transports or customized launch commands are skipped and reported;
