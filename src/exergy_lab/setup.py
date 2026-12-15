@@ -1,15 +1,17 @@
-"""Zero-friction MCP client auto-configuration and Agent Skill installer."""
+"""Zero-friction multi-harness MCP auto-configuration and Agent Skill installer."""
 
 from __future__ import annotations
 
-import json
 import os
-import shutil
 import sys
 from pathlib import Path
 from typing import Any
 
-from . import PYTHON_LAYERS, TOTAL_MCP_TOOLS, build_mcp_config
+from . import PYTHON_LAYERS, TOTAL_MCP_TOOLS
+from .adapters import (
+    merge_mcp_config_file,
+    resolve_local_mcp_executable,
+)
 
 SUPPORTED_CLIENTS: tuple[str, ...] = (
     "claude-desktop",
@@ -18,6 +20,18 @@ SUPPORTED_CLIENTS: tuple[str, ...] = (
     "windsurf",
     "vscode",
     "droid",
+    "codex",
+    "opencode",
+    "gemini-cli",
+    "cline",
+    "roo-code",
+)
+
+SKILL_ONLY_HARNESS_DIRS: tuple[tuple[str, str], ...] = (
+    ("goose", ".config/goose"),
+    ("pi", ".pi"),
+    ("aider", ".aider"),
+    ("continue", ".continue"),
 )
 
 
@@ -27,31 +41,9 @@ def get_skill_markdown() -> str:
     return data_path.read_text(encoding="utf-8")
 
 
-def _is_ephemeral_uvx_env() -> bool:
-    exe = str(Path(sys.executable).resolve()).replace("\\", "/").lower()
-    return "/uv/cache/archive-v" in exe or "/uv/cache/builds-v" in exe
-
-
-def _resolve_local_mcp_executable(command: str) -> str | None:
-    if _is_ephemeral_uvx_env():
-        return None
-    scripts_dir = Path(sys.executable).resolve().parent
-    suffix = ".exe" if os.name == "nt" else ""
-    local_candidate = scripts_dir / f"{command}{suffix}"
-    if local_candidate.exists():
-        return str(local_candidate)
-    found = shutil.which(command)
-    if not found:
-        return None
-    norm = found.replace("\\", "/").lower()
-    if "/uv/cache/archive-v" in norm or "/uv/cache/builds-v" in norm:
-        return None
-    return found
-
-
 def _all_local_mcp_commands_available() -> bool:
     return all(
-        _resolve_local_mcp_executable(layer.mcp_command) is not None
+        resolve_local_mcp_executable(layer.mcp_command) is not None
         for layer in PYTHON_LAYERS
         if layer.mcp_command is not None
     )
@@ -68,20 +60,23 @@ def resolve_mode(mode: str = "auto") -> str:
     return "local" if _all_local_mcp_commands_available() else "uvx"
 
 
-def _claude_desktop_config_path(home: Path) -> Path:
+def _user_app_data(home: Path) -> Path:
     if sys.platform == "win32":
         appdata = os.environ.get("APPDATA")
-        base = Path(appdata) if appdata else home / "AppData" / "Roaming"
-        return base / "Claude" / "claude_desktop_config.json"
+        return Path(appdata) if appdata else home / "AppData" / "Roaming"
     if sys.platform == "darwin":
-        return (
-            home
-            / "Library"
-            / "Application Support"
-            / "Claude"
-            / "claude_desktop_config.json"
-        )
-    return home / ".config" / "Claude" / "claude_desktop_config.json"
+        return home / "Library" / "Application Support"
+    return home / ".config"
+
+
+def _opencode_user_config_path(home: Path) -> Path:
+    xdg = home / ".config" / "opencode" / "opencode.json"
+    legacy = home / ".opencode" / "opencode.json"
+    if xdg.exists() or xdg.parent.exists():
+        return xdg
+    if legacy.exists() or legacy.parent.exists():
+        return legacy
+    return xdg
 
 
 def client_config_target(
@@ -92,8 +87,10 @@ def client_config_target(
 ) -> tuple[Path, str]:
     """Return (config_path, config_format) for a supported MCP client."""
     h = home or Path.home()
+    app_data = _user_app_data(h)
+
     if client == "claude-desktop":
-        return _claude_desktop_config_path(h), "claude"
+        return app_data / "Claude" / "claude_desktop_config.json", "claude"
     if client == "claude-code":
         if project_dir is not None:
             return project_dir / ".mcp.json", "claude"
@@ -107,20 +104,45 @@ def client_config_target(
     if client == "vscode":
         if project_dir is not None:
             return project_dir / ".vscode" / "mcp.json", "vscode"
-        if sys.platform == "win32":
-            appdata = os.environ.get("APPDATA")
-            base = Path(appdata) if appdata else h / "AppData" / "Roaming"
-            return base / "Code" / "User" / "mcp.json", "vscode"
-        if sys.platform == "darwin":
-            return (
-                h / "Library" / "Application Support" / "Code" / "User" / "mcp.json",
-                "vscode",
-            )
-        return h / ".config" / "Code" / "User" / "mcp.json", "vscode"
+        return app_data / "Code" / "User" / "mcp.json", "vscode"
     if client == "droid":
         if project_dir is not None:
             return project_dir / ".factory" / "mcp.json", "claude"
         return h / ".factory" / "mcp.json", "claude"
+    if client == "codex":
+        if project_dir is not None:
+            return project_dir / ".codex" / "config.toml", "codex"
+        return h / ".codex" / "config.toml", "codex"
+    if client == "opencode":
+        if project_dir is not None:
+            return project_dir / "opencode.json", "opencode"
+        return _opencode_user_config_path(h), "opencode"
+    if client == "gemini-cli":
+        if project_dir is not None:
+            return project_dir / ".gemini" / "settings.json", "claude"
+        return h / ".gemini" / "settings.json", "claude"
+    if client == "cline":
+        return (
+            app_data
+            / "Code"
+            / "User"
+            / "globalStorage"
+            / "saoudrizwan.claude-dev"
+            / "settings"
+            / "cline_mcp_settings.json",
+            "claude",
+        )
+    if client == "roo-code":
+        return (
+            app_data
+            / "Code"
+            / "User"
+            / "globalStorage"
+            / "rooveterinaryinc.roo-cline"
+            / "settings"
+            / "mcp_settings.json",
+            "claude",
+        )
     raise ValueError(
         f"Unsupported client {client!r}; expected one of {SUPPORTED_CLIENTS}."
     )
@@ -141,60 +163,26 @@ def detect_installed_clients(
         if client == "claude-code":
             if path.exists() or (h / ".claude").exists():
                 found.append(client)
+        elif client == "opencode":
+            if path.exists() or path.parent.exists() or (h / ".opencode").exists():
+                found.append(client)
+        elif client in {"cline", "roo-code"}:
+            # Only auto-detect VS Code extensions when their extension storage dir exists.
+            if path.exists() or path.parent.parent.exists():
+                found.append(client)
         elif path.exists() or path.parent.exists():
             found.append(client)
     return found
 
 
-def merge_mcp_config_file(
-    target_path: Path,
-    *,
-    config_format: str,
-    mode: str,
-    dry_run: bool = False,
-) -> dict[str, Any]:
-    """Non-destructively merge the 4 Exergy Lab MCP servers into a JSON config."""
-    incoming = build_mcp_config(mode=mode, client=config_format)
-    root_key = "servers" if config_format == "vscode" else "mcpServers"
-    if mode == "local":
-        for entry in incoming[root_key].values():
-            resolved = _resolve_local_mcp_executable(entry["command"])
-            if resolved is not None:
-                entry["command"] = resolved
-    existed = target_path.exists()
-
-    if existed:
-        raw = target_path.read_text(encoding="utf-8").strip()
-        existing = json.loads(raw) if raw else {}
-        if not isinstance(existing, dict):
-            raise TypeError(f"Expected JSON object in {target_path}")
-    else:
-        existing = {}
-
-    section = existing.get(root_key)
-    if section is None:
-        section = {}
-    if not isinstance(section, dict):
-        raise TypeError(f"Expected JSON object at {root_key!r} in {target_path}")
-
-    merged_section = dict(section)
-    merged_section.update(incoming[root_key])
-    merged = dict(existing)
-    merged[root_key] = merged_section
-
-    if not dry_run:
-        target_path.parent.mkdir(parents=True, exist_ok=True)
-        target_path.write_text(json.dumps(merged, indent=2) + "\n", encoding="utf-8")
-
-    return {
-        "path": str(target_path),
-        "format": config_format,
-        "root_key": root_key,
-        "existed": existed,
-        "servers_written": sorted(incoming[root_key].keys()),
-        "total_servers_in_file": len(merged_section),
-        "dry_run": dry_run,
-    }
+def detect_skill_only_harnesses(*, home: Path | None = None) -> list[str]:
+    """Detect additional coding harnesses present on disk that use SKILL.md / manual MCP."""
+    h = home or Path.home()
+    detected: list[str] = []
+    for name, rel in SKILL_ONLY_HARNESS_DIRS:
+        if (h / rel).exists():
+            detected.append(name)
+    return detected
 
 
 def install_agent_skill(
@@ -210,10 +198,9 @@ def install_agent_skill(
     else:
         h = home or Path.home()
         targets = [h / ".agents" / "skills" / "exergy-lab" / "SKILL.md"]
-        if (h / ".claude").exists():
-            targets.append(h / ".claude" / "skills" / "exergy-lab" / "SKILL.md")
-        if (h / ".factory").exists():
-            targets.append(h / ".factory" / "skills" / "exergy-lab" / "SKILL.md")
+        for extra_dir in (".claude", ".factory", ".codex"):
+            if (h / extra_dir).exists():
+                targets.append(h / extra_dir / "skills" / "exergy-lab" / "SKILL.md")
 
     results: list[dict[str, Any]] = []
     for target in targets:
@@ -260,7 +247,11 @@ def setup_agents(
     for client in chosen:
         path, fmt = client_config_target(client, home=home, project_dir=project_dir)
         entry = merge_mcp_config_file(
-            path, config_format=fmt, mode=resolved_mode, dry_run=dry_run
+            path,
+            config_format=fmt,
+            mode=resolved_mode,
+            home=home,
+            dry_run=dry_run,
         )
         entry["client"] = client
         configured.append(entry)
@@ -270,6 +261,9 @@ def setup_agents(
         if install_skills
         else []
     )
+    other_harnesses = (
+        [] if project_dir is not None else detect_skill_only_harnesses(home=home)
+    )
     return {
         "ok": True,
         "mode": resolved_mode,
@@ -278,4 +272,5 @@ def setup_agents(
         "fallback_used": fallback_used,
         "clients": configured,
         "skills": skills,
+        "detected_other_harnesses": other_harnesses,
     }

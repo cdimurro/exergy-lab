@@ -312,3 +312,147 @@ def test_cli_setup_prewarms_ledger_before_writing_configs(
     assert cli_main(["setup", "--project", str(proj), "--mode", "uvx"]) == 0
     plain = capsys.readouterr().out
     assert "SQLite pre-warm skipped (offline)" in plain
+
+
+def test_uvx_mode_resolves_absolute_uvx_path(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from exergy_lab import adapters
+
+    fake_uvx = tmp_path / "opt" / "homebrew" / "bin" / "uvx"
+    fake_uvx.parent.mkdir(parents=True)
+    fake_uvx.write_text("", encoding="utf-8")
+    monkeypatch.setattr(
+        adapters, "resolve_uvx_executable", lambda home=None: str(fake_uvx)
+    )
+
+    target = tmp_path / "claude_desktop_config.json"
+    merge_mcp_config_file(target, config_format="claude", mode="uvx")
+    cfg = json.loads(target.read_text(encoding="utf-8"))
+    for entry in cfg["mcpServers"].values():
+        assert entry["command"] == str(fake_uvx)
+        assert entry["args"][0] == "--from"
+
+
+def test_codex_toml_merge_is_non_destructive_and_idempotent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    import tomllib
+
+    from exergy_lab import adapters
+
+    monkeypatch.setattr(
+        adapters, "resolve_uvx_executable", lambda home=None: "/abs/bin/uvx"
+    )
+    cfg_path = tmp_path / ".codex" / "config.toml"
+    cfg_path.parent.mkdir(parents=True)
+    cfg_path.write_text(
+        'model = "gpt-5"\n\n'
+        "# Keep user comments and unrelated MCP servers\n"
+        "[mcp_servers.my_other_tool]\n"
+        'command = "npx"\n'
+        'args = ["-y", "other-mcp"]\n\n'
+        '[mcp_servers."exergy-ledger"]\n'
+        'command = "old-uvx"\n'
+        'args = ["stale"]\n',
+        encoding="utf-8",
+    )
+
+    res = merge_mcp_config_file(cfg_path, config_format="codex", mode="uvx")
+    assert res["existed"] is True
+    assert res["format"] == "codex"
+    assert res["total_servers_in_file"] == 5
+
+    raw = cfg_path.read_text(encoding="utf-8")
+    assert "# Keep user comments and unrelated MCP servers" in raw
+    parsed = tomllib.loads(raw)
+    assert parsed["model"] == "gpt-5"
+    assert parsed["mcp_servers"]["my_other_tool"]["command"] == "npx"
+    assert parsed["mcp_servers"]["exergy-ledger"]["command"] == "/abs/bin/uvx"
+    assert parsed["mcp_servers"]["exergy-ledger"]["args"] == [
+        "--from",
+        "exergy-ledger",
+        "exergy-ledger-mcp",
+    ]
+    assert set(parsed["mcp_servers"].keys()) == {
+        "my_other_tool",
+        "quantity-and-quality",
+        "exergy-ledger",
+        "exergy-imperative",
+        "information-physics",
+    }
+
+    # Re-running merge is idempotent
+    res2 = merge_mcp_config_file(cfg_path, config_format="codex", mode="uvx")
+    assert res2["total_servers_in_file"] == 5
+
+
+def test_opencode_and_multi_harness_detection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    from exergy_lab import adapters
+
+    monkeypatch.setattr(
+        adapters, "resolve_uvx_executable", lambda home=None: "/abs/bin/uvx"
+    )
+    fake_home = tmp_path / "home"
+    (fake_home / ".codex").mkdir(parents=True)
+    (fake_home / ".opencode").mkdir(parents=True)
+    (fake_home / ".gemini").mkdir(parents=True)
+    (fake_home / ".pi").mkdir(parents=True)
+
+    # Seed existing opencode.json to confirm non-destructive merge
+    (fake_home / ".opencode" / "opencode.json").write_text(
+        json.dumps(
+            {
+                "theme": "dark",
+                "mcp": {"existing": {"type": "local", "command": ["echo"]}},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    res = setup_agents(home=fake_home, mode="uvx")
+    clients = {c["client"] for c in res["clients"]}
+    assert {"codex", "opencode", "gemini-cli"} <= clients
+    assert "pi" in res["detected_other_harnesses"]
+
+    oc = json.loads(
+        (fake_home / ".opencode" / "opencode.json").read_text(encoding="utf-8")
+    )
+    assert oc["theme"] == "dark"
+    assert "existing" in oc["mcp"]
+    assert oc["mcp"]["exergy-imperative"] == {
+        "type": "local",
+        "command": ["/abs/bin/uvx", "--from", "exergy-imperative", "exergy-mcp"],
+        "enabled": True,
+    }
+    gemini = json.loads(
+        (fake_home / ".gemini" / "settings.json").read_text(encoding="utf-8")
+    )
+    assert len(gemini["mcpServers"]) == 4
+    assert (fake_home / ".codex" / "skills" / "exergy-lab" / "SKILL.md").exists()
+
+
+def test_cli_mcp_config_codex_opencode_and_python_m(capsys: pytest.CaptureFixture[str]):
+    import subprocess
+    import sys
+
+    assert cli_main(["mcp-config", "--format", "opencode", "--mode", "uvx"]) == 0
+    oc = json.loads(capsys.readouterr().out)
+    assert set(oc.keys()) == {"mcp"}
+    assert len(oc["mcp"]) == 4
+
+    assert cli_main(["mcp-config", "--format", "codex", "--mode", "uvx"]) == 0
+    import tomllib
+
+    parsed = tomllib.loads(capsys.readouterr().out)
+    assert len(parsed["mcp_servers"]) == 4
+
+    proc = subprocess.run(
+        [sys.executable, "-m", "exergy_lab", "version", "--json"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert json.loads(proc.stdout)["exergy_lab"] == __version__

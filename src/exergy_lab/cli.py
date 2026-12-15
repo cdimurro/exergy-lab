@@ -265,6 +265,13 @@ def _cmd_setup(args: argparse.Namespace) -> int:
                 f"({result['ledger_db'].get('error', 'offline')}); "
                 "run 'exergy-lab download-db' later"
             )
+    other = result.get("detected_other_harnesses") or []
+    if other:
+        print(
+            "  [INFO]  Also detected SKILL.md-compatible harness(es): "
+            f"{', '.join(other)} (shared ~/.agents/skills/exergy-lab/SKILL.md installed; "
+            "run 'exergy-lab mcp-config' for manual MCP JSON/TOML)"
+        )
     print("Restart your AI client to activate all 60 Exergy Lab MCP tools.")
     return 0
 
@@ -284,8 +291,13 @@ def _cmd_skill(args: argparse.Namespace) -> int:
 
 
 def _cmd_mcp_config(args: argparse.Namespace) -> int:
-    cfg = build_mcp_config(mode=args.mode, client=args.format)
-    rendered = json.dumps(cfg, indent=2) + "\n"
+    if args.format == "codex":
+        from .adapters import render_codex_toml_blocks
+
+        rendered = render_codex_toml_blocks(mode=args.mode)
+    else:
+        cfg = build_mcp_config(mode=args.mode, client=args.format)
+        rendered = json.dumps(cfg, indent=2) + "\n"
     if args.write:
         target = Path(args.write)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -396,7 +408,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     mc.add_argument(
         "--format",
-        choices=("claude", "cursor", "vscode", "raw"),
+        choices=("claude", "cursor", "vscode", "opencode", "codex", "raw"),
         default="claude",
         help="Target MCP client JSON structure (default: claude).",
     )

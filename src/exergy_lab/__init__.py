@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass
 from importlib import metadata
 from typing import Any
 
-__version__ = "0.2.4"
+__version__ = "0.3.0"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -124,10 +124,10 @@ def build_mcp_config(*, mode: str = "uvx", client: str = "claude") -> dict[str, 
     """Build a ready-to-paste MCP configuration for all 4 Exergy Lab servers."""
     if mode not in {"uvx", "local"}:
         raise ValueError(f"Unsupported mode {mode!r}; expected 'uvx' or 'local'.")
-    if client not in {"claude", "cursor", "vscode", "raw"}:
+    if client not in {"claude", "cursor", "vscode", "opencode", "raw"}:
         raise ValueError(
             f"Unsupported client {client!r}; "
-            "expected 'claude', 'cursor', 'vscode', or 'raw'."
+            "expected 'claude', 'cursor', 'vscode', 'opencode', or 'raw'."
         )
 
     servers: dict[str, dict[str, Any]] = {}
@@ -135,22 +135,24 @@ def build_mcp_config(*, mode: str = "uvx", client: str = "claude") -> dict[str, 
         assert layer.mcp_server_key is not None
         assert layer.mcp_command is not None
         assert layer.pypi is not None
-        if mode == "uvx":
+        cmd = "uvx" if mode == "uvx" else layer.mcp_command
+        args = ["--from", layer.pypi, layer.mcp_command] if mode == "uvx" else []
+        if client == "opencode":
             entry: dict[str, Any] = {
-                "command": "uvx",
-                "args": ["--from", layer.pypi, layer.mcp_command],
+                "type": "local",
+                "command": [cmd, *args],
+                "enabled": True,
             }
+        elif client == "vscode":
+            entry = {"type": "stdio", "command": cmd, "args": args}
         else:
-            entry = {
-                "command": layer.mcp_command,
-                "args": [],
-            }
-        if client == "vscode":
-            entry = {"type": "stdio", **entry}
+            entry = {"command": cmd, "args": args}
         servers[layer.mcp_server_key] = entry
 
     if client == "raw":
         return servers
+    if client == "opencode":
+        return {"mcp": servers}
     if client == "vscode":
         return {"servers": servers}
     return {"mcpServers": servers}

@@ -14,25 +14,35 @@ physical-economic capital decisions.
 
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
-**Recommended (macOS / Linux / Windows with `uv` — handles Python 3.11+ and PEP 668 automatically):**
+**Zero-install one-liner with `uvx` (handles Python 3.11+ and PEP 668 automatically on macOS, Linux, and Windows):**
 
 ```bash
-uv tool install --python 3.11 exergy-lab && exergy-lab
+uvx --python 3.11 exergy-lab
 ```
 
-**Or with `pip` (in a Python 3.11+ environment):**
+**Or install persistently with `uv`:**
 
 ```bash
-pip install exergy-lab && exergy-lab
+uv tool install --python 3.11 exergy-lab
+exergy-lab
 ```
 
-- The install step installs all 4 Python libraries (`quantity-and-quality`,
-  `exergy-ledger`, `exergy-imperative`, `information-physics`) and the unified CLI.
+**Or with `pip` (for Python developers importing `quantity_quality`, `exergy_ledger`, `exergy_imperative`, `information_physics`):**
+
+```bash
+pip install exergy-lab
+exergy-lab
+```
+
+*(If `exergy-lab` is not on your shell `PATH`, run `python -m exergy_lab` or `py -m exergy_lab`.)*
+
 - Running `exergy-lab` pre-warms the verified Exergy Ledger SQLite cache
-  (best-effort; pass `--skip-db` for offline setup), auto-detects your installed
-  AI clients (Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, Factory
-  Droid), non-destructively registers all 4 MCP servers (**60 read-only tools
-  exact**), and installs the bundled `exergy-lab` Agent Skill (`SKILL.md`).
+  (best-effort; pass `--skip-db` for offline setup), auto-detects installed AI
+  harnesses (**Claude Desktop, Claude Code, Codex, OpenCode, Cursor, Windsurf,
+  VS Code, Factory Droid, Gemini CLI, Cline, Roo Code**), non-destructively
+  registers all 4 MCP servers (**60 read-only tools exact**) with resolved
+  absolute executable paths, and installs the bundled `exergy-lab` Agent Skill
+  (`SKILL.md`).
 
 For optional extras (CoolProp real fluids, Parquet, Excel, PDF reports, FastAPI):
 
@@ -108,7 +118,9 @@ exergy-lab download-db
 
 # Print raw copy-pasteable MCP JSON or a 4-server demo prompt
 exergy-lab mcp-config                 # Claude Desktop / Cursor (uvx)
-exergy-lab mcp-config --format vscode # VS Code (.vscode/mcp.json)
+exergy-lab mcp-config --format vscode   # VS Code (.vscode/mcp.json)
+exergy-lab mcp-config --format codex    # Codex CLI (~/.codex/config.toml)
+exergy-lab mcp-config --format opencode # OpenCode (opencode.json)
 exergy-lab demo-prompt
 ```
 
