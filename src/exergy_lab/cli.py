@@ -206,9 +206,32 @@ def _cmd_download_db(args: argparse.Namespace) -> int:
     return 0
 
 
+def _prewarm_ledger_db() -> dict[str, Any]:
+    """Best-effort pre-warm of the Exergy Ledger SQLite cache before writing MCP configs."""
+    try:
+        from exergy_ledger.db_cache import download_published_db
+
+        db_path = download_published_db()
+        return {
+            "ok": True,
+            "path": str(db_path),
+            "bytes": db_path.stat().st_size,
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "skipped": True,
+            "error": str(exc),
+        }
+
+
 def _cmd_setup(args: argparse.Namespace) -> int:
     project_dir = Path(args.project).resolve() if args.project else None
     clients = [args.client] if args.client else ["auto"]
+    ledger_db: dict[str, Any] | None = None
+    # Pre-warm before writing MCP configs so clients hot-reloading mcp.json connect immediately.
+    if not args.dry_run and not args.skip_db:
+        ledger_db = _prewarm_ledger_db()
     result = setup_agents(
         clients=clients,
         mode=args.mode,
@@ -216,14 +239,8 @@ def _cmd_setup(args: argparse.Namespace) -> int:
         install_skills=not args.skip_skills,
         dry_run=args.dry_run,
     )
-    if args.download_db and not args.dry_run:
-        from exergy_ledger.db_cache import download_published_db
-
-        db_path = download_published_db()
-        result["ledger_db"] = {
-            "path": str(db_path),
-            "bytes": db_path.stat().st_size,
-        }
+    if ledger_db is not None:
+        result["ledger_db"] = ledger_db
     if args.json:
         print(json.dumps(result, indent=2))
         return 0
@@ -240,7 +257,14 @@ def _cmd_setup(args: argparse.Namespace) -> int:
         action = "updated" if sk["existed"] else "created"
         print(f"  [SKILL] exergy-lab      {action} -> {sk['path']}")
     if "ledger_db" in result:
-        print(f"  [DB]    SQLite cached   -> {result['ledger_db']['path']}")
+        if result["ledger_db"].get("ok"):
+            print(f"  [DB]    SQLite cached   -> {result['ledger_db']['path']}")
+        else:
+            print(
+                "  [DB]    SQLite pre-warm skipped "
+                f"({result['ledger_db'].get('error', 'offline')}); "
+                "run 'exergy-lab download-db' later"
+            )
     print("Restart your AI client to activate all 60 Exergy Lab MCP tools.")
     return 0
 
@@ -336,7 +360,12 @@ def build_parser() -> argparse.ArgumentParser:
     st.add_argument(
         "--download-db",
         action="store_true",
-        help="Also pre-fetch the verified SQLite Exergy Ledger database.",
+        help="Pre-fetch the verified SQLite Exergy Ledger database (now enabled by default).",
+    )
+    st.add_argument(
+        "--skip-db",
+        action="store_true",
+        help="Skip pre-warming the Exergy Ledger SQLite cache during setup (offline mode).",
     )
     st.add_argument(
         "--dry-run",

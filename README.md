@@ -14,17 +14,25 @@ physical-economic capital decisions.
 
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
+**Recommended (macOS / Linux / Windows with `uv` — handles Python 3.11+ and PEP 668 automatically):**
+
 ```bash
-pip install exergy-lab
-exergy-lab
+uv tool install --python 3.11 exergy-lab && exergy-lab
 ```
 
-- `pip install exergy-lab` installs all 4 Python libraries (`quantity-and-quality`,
+**Or with `pip` (in a Python 3.11+ environment):**
+
+```bash
+pip install exergy-lab && exergy-lab
+```
+
+- The install step installs all 4 Python libraries (`quantity-and-quality`,
   `exergy-ledger`, `exergy-imperative`, `information-physics`) and the unified CLI.
-- `exergy-lab` auto-detects your installed AI clients (Claude Desktop, Claude Code,
-  Cursor, Windsurf, VS Code, Factory Droid), non-destructively registers all 4 MCP
-  servers (**60 read-only tools exact**), and installs the bundled `exergy-lab`
-  Agent Skill (`SKILL.md`).
+- Running `exergy-lab` pre-warms the verified Exergy Ledger SQLite cache
+  (best-effort; pass `--skip-db` for offline setup), auto-detects your installed
+  AI clients (Claude Desktop, Claude Code, Cursor, Windsurf, VS Code, Factory
+  Droid), non-destructively registers all 4 MCP servers (**60 read-only tools
+  exact**), and installs the bundled `exergy-lab` Agent Skill (`SKILL.md`).
 
 For optional extras (CoolProp real fluids, Parquet, Excel, PDF reports, FastAPI):
 
@@ -87,7 +95,7 @@ print(f"{row['record_id']} | destroyed={match.exergy_destroyed:.1f} MWh_ex | bes
 exergy-lab                            # Auto-detect installed clients (same as `exergy-lab setup`)
 exergy-lab --project .                # Configure current repo (.vscode/.cursor/.mcp.json + .agents/skills/)
 exergy-lab --dry-run                  # Preview target files without writing
-exergy-lab --download-db              # Also pre-fetch verified SQLite ledger DB
+exergy-lab --skip-db                  # Skip SQLite ledger cache pre-warm (offline setup)
 
 # Print or install the bundled 4-layer Agent Skill (SKILL.md)
 exergy-lab skill
@@ -134,4 +142,4 @@ exergy-lab demo-prompt
 
 ## License
 
-MIT License. Copyright (c) 2026 Christopher DiMurro.
+MIT License. Copyright (c) 2026 Exergy Lab.

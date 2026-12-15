@@ -190,7 +190,12 @@ def test_cli_version_setup_skill_mcp_config_and_demo_prompt(
 
     proj = tmp_path / "cli-proj"
     proj.mkdir()
-    assert cli_main(["setup", "--project", str(proj), "--mode", "uvx", "--json"]) == 0
+    assert (
+        cli_main(
+            ["setup", "--project", str(proj), "--mode", "uvx", "--skip-db", "--json"]
+        )
+        == 0
+    )
     st_out = json.loads(capsys.readouterr().out)
     assert st_out["ok"] is True
     assert st_out["total_mcp_tools"] == 60
@@ -256,3 +261,54 @@ def test_cli_doctor_and_download_db(
     assert len(doc_out["packages"]) == 4
     assert doc_out["total_mcp_tools"] == 60
     assert isinstance(rc, int)
+
+
+def test_cli_setup_prewarms_ledger_before_writing_configs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+):
+    from exergy_lab import cli as cli_mod
+
+    events: list[str] = []
+    fake_db = tmp_path / "exergy_ledger.sqlite"
+    fake_db.write_bytes(b"sqlite")
+
+    def fake_prewarm() -> dict[str, object]:
+        events.append("prewarm")
+        return {"ok": True, "path": str(fake_db), "bytes": 6}
+
+    orig_setup = cli_mod.setup_agents
+
+    def tracked_setup(**kwargs):
+        events.append("setup_agents")
+        return orig_setup(**kwargs)
+
+    monkeypatch.setattr(cli_mod, "_prewarm_ledger_db", fake_prewarm)
+    monkeypatch.setattr(cli_mod, "setup_agents", tracked_setup)
+
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    assert cli_main(["setup", "--project", str(proj), "--mode", "uvx", "--json"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert events == ["prewarm", "setup_agents"]
+    assert out["ledger_db"] == {"ok": True, "path": str(fake_db), "bytes": 6}
+
+    # --skip-db skips prewarm cleanly
+    events.clear()
+    assert (
+        cli_main(
+            ["setup", "--project", str(proj), "--mode", "uvx", "--skip-db", "--json"]
+        )
+        == 0
+    )
+    out_skip = json.loads(capsys.readouterr().out)
+    assert events == ["setup_agents"]
+    assert "ledger_db" not in out_skip
+
+    # Offline/error prewarm degrades gracefully without failing setup
+    def failing_prewarm() -> dict[str, object]:
+        return {"ok": False, "skipped": True, "error": "offline"}
+
+    monkeypatch.setattr(cli_mod, "_prewarm_ledger_db", failing_prewarm)
+    assert cli_main(["setup", "--project", str(proj), "--mode", "uvx"]) == 0
+    plain = capsys.readouterr().out
+    assert "SQLite pre-warm skipped (offline)" in plain
