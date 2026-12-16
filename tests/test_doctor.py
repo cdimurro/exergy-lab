@@ -10,7 +10,7 @@ from contextlib import closing
 
 import pytest
 
-from exergy_lab import PYTHON_LAYERS, _ledger_asset, doctor
+from exergy_lab import MCP_LAYERS, PYTHON_LAYERS, _ledger_asset, doctor
 from exergy_lab.cli import main
 
 FAKE_SERVER = """
@@ -122,9 +122,7 @@ def test_strict_doctor_reports_corrupt_official_cache(tmp_path, monkeypatch, cap
     monkeypatch.setattr(
         doctor,
         "resolve_server_commands",
-        lambda mode: {
-            layer.mcp_server_key: ("launcher", []) for layer in PYTHON_LAYERS
-        },
+        lambda mode: {layer.mcp_server_key: ("launcher", []) for layer in MCP_LAYERS},
     )
     monkeypatch.setattr(doctor, "_protocol_probe", lambda *args: {"ok": True})
     assert main(["doctor", "--strict", "--mode", "local", "--json"]) == 1
@@ -182,9 +180,7 @@ def test_strict_status_and_exit_codes(
     monkeypatch.setattr(
         doctor,
         "resolve_server_commands",
-        lambda mode: {
-            layer.mcp_server_key: ("launcher", []) for layer in PYTHON_LAYERS
-        },
+        lambda mode: {layer.mcp_server_key: ("launcher", []) for layer in MCP_LAYERS},
     )
     monkeypatch.setattr(doctor, "_protocol_probe", lambda *args: {"ok": probe_ok})
     assert main(["doctor", "--strict", "--mode", "uvx", "--json"]) == exit_code

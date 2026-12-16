@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import (
-    PYTHON_LAYERS,
+    MCP_LAYERS,
     TOTAL_MCP_TOOLS,
     StackLayer,
     __version__,
@@ -46,6 +46,27 @@ def _call(probe: Probe, name: str, arguments: dict | None = None) -> dict:
     if not isinstance(data, dict) or data.get("ok") is False:
         raise ValueError(f"{name} did not produce a successful result.")
     return data
+
+
+def _probe_router(probe: Probe) -> None:
+    result = _call(
+        probe,
+        "recommend_exergy_tools",
+        {
+            "task": "Compute thermal exergy factor of 100 MWh process heat at 150 C",
+            "top_k": 3,
+        },
+    )
+    recs = result.get("recommendations")
+    if (
+        result.get("decision") not in {"use_tools", "use_with_caution"}
+        or not isinstance(recs, list)
+        or not recs
+        or not isinstance(recs[0].get("limitations"), list)
+    ):
+        raise ValueError(
+            "Decision router probe did not return ranked tools with limitations."
+        )
 
 
 def _probe_fluid(probe: Probe) -> None:
@@ -165,6 +186,9 @@ def _protocol_probe(
             elif layer.pypi == "exergy-ledger" and ledger_path is not None:
                 _probe_ledger(probe, ledger_path)
                 result["query_probe"] = "passed"
+            elif layer.mcp_server_key == "exergy-lab-router":
+                _probe_router(probe)
+                result["router_probe"] = "passed"
             probe.finish()
     except (OSError, ValueError, subprocess.SubprocessError, RecursionError) as exc:
         return {**result, "error": str(exc)}
@@ -182,7 +206,7 @@ def diagnose(*, strict: bool, requested_mode: str, timeout: float) -> dict:
         commands = {}
 
     packages = []
-    for layer in PYTHON_LAYERS:
+    for layer in MCP_LAYERS:
         assert layer.pypi and layer.import_name and layer.mcp_server_key
         import_error = None
         if not strict:
@@ -216,9 +240,9 @@ def diagnose(*, strict: bool, requested_mode: str, timeout: float) -> dict:
 
     runtimes_ok = not launch_error
     if strict and commands:
-        with ThreadPoolExecutor(max_workers=len(PYTHON_LAYERS)) as pool:
+        with ThreadPoolExecutor(max_workers=len(MCP_LAYERS)) as pool:
             pending = []
-            for layer in PYTHON_LAYERS:
+            for layer in MCP_LAYERS:
                 cmd, args = commands[layer.mcp_server_key]
                 pending.append(
                     pool.submit(

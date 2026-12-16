@@ -10,7 +10,7 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
-from . import PYTHON_LAYERS, build_mcp_config
+from . import MCP_LAYERS, build_mcp_config
 from ._config_edit import (
     atomic_write,
     edit_json_config,
@@ -85,7 +85,7 @@ def resolve_server_commands(
             "Cannot locate a durable uvx executable. Install uv and rerun with uvx on PATH."
         )
     result = {}
-    for layer in PYTHON_LAYERS:
+    for layer in MCP_LAYERS:
         assert layer.mcp_server_key and layer.mcp_command
         if mode == "uvx":
             result[layer.mcp_server_key] = (

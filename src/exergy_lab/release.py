@@ -13,7 +13,7 @@ LEDGER_RECORDS = 20_113
 LEDGER_SPEC = "0.2"
 
 
-__version__ = "0.3.6"
+__version__ = "0.3.7"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -134,7 +134,30 @@ PYTHON_LAYERS: tuple[StackLayer, ...] = tuple(
     layer for layer in STACK_LAYERS if layer.pypi is not None
 )
 
-TOTAL_MCP_TOOLS: int = sum(layer.mcp_tool_count for layer in PYTHON_LAYERS)
+ROUTER_LAYER = StackLayer(
+    layer=0,
+    name="exergy-lab-router",
+    pypi="exergy-lab",
+    import_name="exergy_lab",
+    repo="https://github.com/cdimurro/exergy-lab",
+    website=EXERGY_FACTOR_URL,
+    mcp_registry_name="io.github.cdimurro/exergy-lab",
+    mcp_server_key="exergy-lab-router",
+    mcp_command="exergy-lab-router",
+    mcp_tool_count=2,
+    version=__version__,
+    protocol_name="Exergy Lab Decision Router",
+    role=(
+        "Instant (<3 ms) trained neural decision model for 60-tool routing, "
+        "multi-layer chaining, abstention guardrails, and accuracy/limitation cards"
+    ),
+)
+
+MCP_LAYERS: tuple[StackLayer, ...] = (*PYTHON_LAYERS, ROUTER_LAYER)
+
+DOMAIN_MCP_TOOLS: int = sum(layer.mcp_tool_count for layer in PYTHON_LAYERS)
+ROUTER_MCP_TOOLS: int = ROUTER_LAYER.mcp_tool_count
+TOTAL_MCP_TOOLS: int = sum(layer.mcp_tool_count for layer in MCP_LAYERS)
 
 
 def uvx_args(layer: StackLayer) -> list[str]:
@@ -150,14 +173,17 @@ def release_manifest() -> dict[str, Any]:
         "schema_version": 1,
         "umbrella": umbrella,
         "uv_python": UV_PYTHON,
+        "domain_mcp_tool_count": DOMAIN_MCP_TOOLS,
+        "router_mcp_tool_count": ROUTER_MCP_TOOLS,
         "mcp_tool_count": TOTAL_MCP_TOOLS,
         "layers": [layer.to_dict() for layer in STACK_LAYERS],
+        "router_layer": ROUTER_LAYER.to_dict(),
         "supported_config_adapters": list(SUPPORTED_CLIENTS),
         "uv_tool_install": ["uv", "tool", "install", "--python", UV_PYTHON, umbrella],
         "uvx_setup": ["uvx", "--python", UV_PYTHON, umbrella, "setup"],
         "uvx_servers": {
             layer.mcp_server_key: {"command": "uvx", "args": uvx_args(layer)}
-            for layer in PYTHON_LAYERS
+            for layer in MCP_LAYERS
         },
         "ledger_data": {
             "release": LEDGER_RELEASE,

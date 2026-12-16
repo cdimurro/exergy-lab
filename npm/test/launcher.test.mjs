@@ -81,7 +81,7 @@ test("normalizeArgs defaults bare and flag-first invocations to setup", () => {
 test("uses four local peer wheels and the local installer, all verified", () => {
   const args = buildInstallArgs();
   assert.equal(args.filter((arg) => arg === "--with").length, 4);
-  assert.match(args.at(-1), /exergy_lab-0\.3\.6-py3-none-any\.whl$/);
+  assert.match(args.at(-1), /exergy_lab-0\.3\.7-py3-none-any\.whl$/);
   assert.ok(args.includes("copy"));
 });
 
@@ -89,7 +89,7 @@ test("rejects a missing manifest and a tampered bundled wheel", (t) => {
   const home = isolated(t);
   assert.throws(() => buildInstallArgs(home), /manifest\.json/);
   cpSync(new URL("../wheels", import.meta.url), home, { recursive: true });
-  appendFileSync(joinPath(home, "exergy_lab-0.3.6-py3-none-any.whl"), "tampered");
+  appendFileSync(joinPath(home, "exergy_lab-0.3.7-py3-none-any.whl"), "tampered");
   assert.throws(() => buildInstallArgs(home), /checksum failed/);
 });
 
@@ -196,7 +196,7 @@ test("runCli bootstraps uv via Node fetch on Linux without curl/wget and install
   assert.equal(calls.length, 2);
   assert.equal(calls[0].cmd, expectedUv);
   assert.equal(calls[0].args[0], "tool");
-  assert.match(calls[0].args.at(-1), /exergy_lab-0\.3\.6-py3-none-any\.whl$/);
+  assert.match(calls[0].args.at(-1), /exergy_lab-0\.3\.7-py3-none-any\.whl$/);
   assert.ok(calls[0].env.PATH.startsWith(path.dirname(expectedUv)));
   assert.equal(calls[1].cmd, plan.command);
   assert.deepEqual(calls[1].args, ["version"]);
@@ -239,7 +239,7 @@ test("launcher existence alone does not qualify an earlier Python stack", (t) =>
   ];
   const probe = (command, args) => {
     if (command === "uv") return false;
-    assert.equal(JSON.parse(args.at(-1))["exergy-lab"], "0.3.6");
+    assert.equal(JSON.parse(args.at(-1))["exergy-lab"], "0.3.7");
     return false;
   };
   const plan = bundledPlan(["version"], env, probe);

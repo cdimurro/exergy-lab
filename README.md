@@ -15,21 +15,21 @@ physical-economic capital decisions.
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
 **Recommended: install persistently with `uv`.** These commands target the
-`0.3.6` release; a public install requires all pinned releases to be on PyPI.
+`0.3.7` release; a public install requires all pinned releases to be on PyPI.
 
 ```bash
-uv tool install --python 3.11 "exergy-lab==0.3.6"
+uv tool install --python 3.11 "exergy-lab==0.3.7"
 exergy-lab setup --dry-run
 exergy-lab setup
 exergy-lab doctor --strict
 ```
 
-For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.3.6" setup`.
+For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.3.7" setup`.
 It writes an absolute `uvx` path with version-pinned server arguments, not
 temporary executables from the uv cache. Evicting that cache may require
 downloading packages again. If you move or uninstall uv, rerun setup with the
 new uv location. Python developers can instead run
-`python -m pip install "exergy-lab==0.3.6"` in their persistent environment and use
+`python -m pip install "exergy-lab==0.3.7"` in their persistent environment and use
 `python -m exergy_lab setup` (Windows: `py -m exergy_lab setup` when the launcher
 selects that environment).
 
@@ -55,6 +55,22 @@ config. Optional file/data features are available through `exergy-lab[all]`.
 | 4 | [`cdimurro/the-exergy-imperative`](https://github.com/cdimurro/the-exergy-imperative) | [`exergy-imperative`](https://pypi.org/project/exergy-imperative/) | `exergy_imperative` | `exergy` / `exergy-imperative` / `exergy-mcp` | **18** | 3.11+ | Material/pinch/system design optimization, 15 keyless open scientific APIs, 92-element Szargut chemistry, 18 byproduct valorization pathways, circularity, biosphere & economics |
 | 5 | [`cdimurro/information-physics`](https://github.com/cdimurro/information-physics) | [`information-physics`](https://pypi.org/project/information-physics/) | `information_physics` | `information-physics` / `information-physics-mcp` | **10** | 3.9+ | Physical-economic decision engine (`act_now` vs `check_first`, exact MCKP capital allocation, VoI, RBI & non-compensatory accounting) |
 | **Total** | | | | | **60** | **3.11+** | **All 4 Python packages are published on PyPI and listed in the official MCP Registry (`io.github.cdimurro/*`)** |
+
+Plus the bundled **`exergy-lab-router`** advisor MCP server (**2 read-only tools**: `recommend_exergy_tools`, `inspect_exergy_tool_profile` — **62 MCP tools total**) running a pure-NumPy trained decision model in **<3 ms** locally with live-verified `example_args`, `input_hints`, multi-layer chain recommendations, and explicit abstention/misuse guards (ideal-gas vs. CoolProp real-fluid EOS, `(P,s)`/`(P,h)` state-pair limits, and `F0` unstated-temperature boundaries).
+
+## Observed Benchmarks (Privacy-Safe Summary)
+
+Across controlled, isolated evaluations using deterministic numerical grading (no LLM-as-judge):
+
+- **Real-fluid equations of state & empirical physical-state grounding (8 hard multi-step tasks, 60 graded outputs)**:
+  - **Bare coding model (no `exergy-lab`, local code execution only)**: **0/8** full task passes (**36.7%** field accuracy; **30.0%** on reference-state-invariant real-fluid observables across supercritical CO₂, ammonia refrigeration, methane Joule-Thomson inversion, supercritical steam double inversion, R245fa ORC, and cryogenic N₂ / high-pressure H₂).
+  - **60 domain MCP tools only**: **8/8 (100%)** passes, 66 domain calls, **12 failed tool calls**.
+  - **Full `exergy-lab` stack (CLI + 60 MCP tools + `exergy-lab-router` + `SKILL.md`)**: **8/8 (100%)** passes, **54 domain calls (-18.2%)**, **0 failed tool calls (-100%)**, and **22.1% faster physics runtime** than bare models (**12.8% faster** than MCP-only).
+- **Decision Router impact by model tier (multi-layer chains & tool selection)**:
+  - **Lightweight / fast models**: Adding `exergy-lab-router` lifted full task pass rate from **2/8 to 5/8 (+37.5 pp)** and field accuracy from **65.5% to 81.0%**, while cutting tool errors by **95%** (41 -> 2), domain tool calls by **82%** (120 -> 21), and wall-clock runtime by **59%**.
+  - **Frontier models**: Both arms passed **8/8**; invoking the router on multi-layer or schema-heavy tasks eliminated remaining schema/tool errors and achieved **7/7** canonical tool-chain ordering.
+
+**Recommended router usage:** Call `recommend_exergy_tools` first on lightweight models, unfamiliar tools, and multi-layer workflows; on frontier models, use it selectively when chaining servers, verifying exact fluid/state-pair inputs, or checking whether a task falls outside CoolProp or empirical Ledger coverage.
 
 ## End-to-End Python Example (All 4 Layers)
 
@@ -88,6 +104,12 @@ exergy-lab doctor --strict               # Actual stdio probes and pinned SQLite
 exergy-lab doctor --strict --mode uvx    # Verify the generated uvx launchers
 exergy-lab download-db                   # Dataset v0.4.3, separate from Ledger code 0.4.5
 
+# Instant (<3 ms) trained decision model for 60-tool routing, chains & limitations
+exergy-lab decide "Compare a 900 C gas boiler vs 85 C heat pump for 500 MWh heat"
+exergy-lab decide "Allocate $250k capex across 5 sites via MCKP" --json
+exergy-lab profile calculate_stream      # Verified accuracy class, latency & limitations
+exergy-lab router-mcp                    # Run the bundled 2-tool stdio router MCP server
+
 # Print MCP JSON for this machine (or --portable templates) and a 4-server demo prompt
 exergy-lab mcp-config                 # Claude Desktop / Cursor (uvx)
 exergy-lab mcp-config --format vscode   # VS Code (.vscode/mcp.json)
@@ -112,7 +134,7 @@ exergy-lab mcp-config --format opencode
 ```
 
 For an upgrade, back up your client config, run
-`uv tool install --upgrade --python 3.11 "exergy-lab==0.3.6"` and preview setup.
+`uv tool install --upgrade --python 3.11 "exergy-lab==0.3.7"` and preview setup.
 Setup preserves comments in VS Code and OpenCode JSONC and leaves unowned
 fields (such as environment settings and disabled states) in place.
 Conflicting transports or customized launch commands are skipped and reported;

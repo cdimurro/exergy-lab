@@ -6,10 +6,13 @@ open-source Exergy Lab stack (**60 MCP tools exact**: `14 + 18 + 18 + 10`).
 
 ## Stack Invariants
 
-1. **Exact 60-tool MCP budget**: `quantity-and-quality` (14) + `exergy-ledger`
-   (18) + `exergy-imperative` (18) + `information-physics` (10) = **60 tools**.
-   Keep `TOTAL_MCP_TOOLS` and `STACK_LAYERS` synchronized with the 4 underlying
-   servers.
+1. **Exact 60 domain tools + 2 router tools (62 total MCP tools)**:
+   `quantity-and-quality` (14) + `exergy-ledger` (18) + `exergy-imperative` (18)
+   + `information-physics` (10) = **60 domain tools**, plus the bundled
+   `exergy-lab-router` decision model server (**2 advisor tools**:
+   `recommend_exergy_tools`, `inspect_exergy_tool_profile`). Keep
+   `DOMAIN_MCP_TOOLS`, `ROUTER_MCP_TOOLS`, `TOTAL_MCP_TOOLS`, `STACK_LAYERS`,
+   and `MCP_LAYERS` synchronized.
 2. **Non-destructive auto-configuration**: `exergy-lab setup` must never
    overwrite or delete unrelated MCP servers in a user's client config JSON.
    Preserve comments in JSONC clients, retain fields it does not own (env,

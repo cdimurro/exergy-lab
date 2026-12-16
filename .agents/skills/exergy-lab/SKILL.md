@@ -18,6 +18,11 @@ dollars with physical units or safety guardrails.
 
 Chain the four MCP servers in physical-to-economic order:
 
+### 0. Instant Decision Router & Limitations Advisor — `exergy-lab-router` (2 tools)
+- Call `recommend_exergy_tools(task=...)` (or run `exergy-lab decide "<task>"` in the CLI; <3 ms pure-NumPy inference) **first** on lightweight/fast models, multi-layer workflows, or any unfamiliar schema-heavy tool. On frontier models, invoke it selectively when chaining layers, checking exact fluid/state-pair arguments, or verifying whether a task belongs in CoolProp vs. analytical ideal-gas math.
+- It returns ranked tools, physically ordered multi-layer chains (Ledger -> Physics -> Engineering -> Decision), live-verified `example_args` and `input_hints` (`include_examples=True` by default) to prevent first-call schema errors, calibrated confidence, explicit abstention/misuse guards (ideal-gas constant-$c_p$ vs. CoolProp real-fluid EOS, `(P,s)`/`(P,h)` state-pair limits, `F0` unstated-temperature records, out-of-scope tasks), and per-tool accuracy, latency, and limitations cards.
+- Call `inspect_exergy_tool_profile(tool=...)` (or `exergy-lab profile <tool>`) to inspect exact required arguments, `example_args`, accuracy class, network/cache behavior, and common pitfalls for any of the 60 tools.
+
 ### 1. Ground Empirical Physical State — `exergy-ledger` (18 tools)
 - Start with `describe_ledger` or `summarize_ledger` (use `scope="global_reconciled"`
   or `"canonical_leaf"` to avoid double-counting).

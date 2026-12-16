@@ -8,13 +8,17 @@ import sys
 from collections.abc import Sequence
 
 from . import (
+    DOMAIN_MCP_TOOLS,
     EXERGY_FACTOR_URL,
+    ROUTER_LAYER,
+    ROUTER_MCP_TOOLS,
     STACK_LAYERS,
     SUPPORTED_CLIENTS,
     TOTAL_MCP_TOOLS,
     __version__,
     installed_versions,
 )
+from .decision_cli import register_decision_subcommands
 from .doctor import EXIT_CODES, diagnose
 from .release import release_manifest
 from .setup_cli import (
@@ -55,9 +59,12 @@ def _cmd_version(args: argparse.Namespace) -> int:
         "exergy_lab": __version__,
         "python": sys.version.split()[0],
         "web_standard": EXERGY_FACTOR_URL,
+        "domain_mcp_tools": DOMAIN_MCP_TOOLS,
+        "router_mcp_tools": ROUTER_MCP_TOOLS,
         "total_mcp_tools": TOTAL_MCP_TOOLS,
         "packages": {k: v for k, v in versions.items() if k != "exergy-lab"},
         "layers": [layer.to_dict() for layer in STACK_LAYERS],
+        "router_layer": ROUTER_LAYER.to_dict(),
     }
     if args.json:
         print(json.dumps(payload, indent=2))
@@ -65,7 +72,8 @@ def _cmd_version(args: argparse.Namespace) -> int:
 
     print(
         f"exergy-lab {__version__} "
-        f"(Python {payload['python']}, {TOTAL_MCP_TOOLS} MCP tools)"
+        f"(Python {payload['python']}, {DOMAIN_MCP_TOOLS} domain + "
+        f"{ROUTER_MCP_TOOLS} router = {TOTAL_MCP_TOOLS} MCP tools)"
     )
     for layer in STACK_LAYERS:
         if layer.pypi is None:
@@ -278,6 +286,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print a copy-pasteable prompt chaining all 4 Exergy Lab MCP servers.",
     )
     dp.set_defaults(func=_cmd_demo_prompt)
+
+    register_decision_subcommands(sub)
 
     return parser
 

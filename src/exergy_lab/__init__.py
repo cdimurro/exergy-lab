@@ -5,9 +5,14 @@ from __future__ import annotations
 from importlib import metadata
 from typing import Any
 
+from .decision import decide, lookup_tool_profiles
 from .release import (
+    DOMAIN_MCP_TOOLS,
     EXERGY_FACTOR_URL,
+    MCP_LAYERS,
     PYTHON_LAYERS,
+    ROUTER_LAYER,
+    ROUTER_MCP_TOOLS,
     STACK_LAYERS,
     TOTAL_MCP_TOOLS,
     StackLayer,
@@ -74,16 +79,22 @@ from .setup import (  # noqa: E402
 )
 
 __all__ = [
+    "DOMAIN_MCP_TOOLS",
     "EXERGY_FACTOR_URL",
+    "MCP_LAYERS",
     "PYTHON_LAYERS",
+    "ROUTER_LAYER",
+    "ROUTER_MCP_TOOLS",
     "STACK_LAYERS",
     "SUPPORTED_CLIENTS",
     "TOTAL_MCP_TOOLS",
     "StackLayer",
     "__version__",
     "build_mcp_config",
+    "decide",
     "get_skill_markdown",
     "install_agent_skill",
     "installed_versions",
+    "lookup_tool_profiles",
     "setup_agents",
 ]

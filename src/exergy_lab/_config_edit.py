@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import PYTHON_LAYERS
+from . import MCP_LAYERS
 
 
 @dataclass
@@ -153,7 +153,7 @@ def _is_own_requirement(spec: Any, layer: Any) -> bool:
 
 
 def _known_launch(key: str, old_command: Any, old_args: Any) -> bool:
-    layer = next(layer for layer in PYTHON_LAYERS if layer.mcp_server_key == key)
+    layer = next(layer for layer in MCP_LAYERS if layer.mcp_server_key == key)
     if not isinstance(old_command, str) or not isinstance(old_args, list):
         return False
     name = _basename(old_command)

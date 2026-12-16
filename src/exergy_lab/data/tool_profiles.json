@@ -1,0 +1,2816 @@
+{
+  "schema_version": 2,
+  "tool_count": 60,
+  "servers": {
+    "quantity-and-quality": 14,
+    "exergy-ledger": 18,
+    "exergy-imperative": 18,
+    "information-physics": 10
+  },
+  "tools": [
+    {
+      "tool_id": "quantity-and-quality/calculate_stream",
+      "server": "quantity-and-quality",
+      "name": "calculate_stream",
+      "layer": 2,
+      "category": "real_fluid_properties",
+      "summary": "Calculate energy and accessible exergy for a physical stream.",
+      "description": "Calculate energy and accessible exergy for a physical stream. For steam condensing or changing state, set request.stream_type='fluid', fluid='Water', mass in kg, and flat inlet_* and outlet_* state fields. For saturated states, give each state's absolute pressure in Pa (1 bar = 100000 Pa) and vapor quality (1 for saturated vapor, 0 for saturated liquid), not a nested state object. Set reported_energy_basis='enthalpy_change' for heat released, output_unit='kWh' for kWh, and reference_temperature_c for the environment.",
+      "required_args": [
+        "request"
+      ],
+      "optional_args": [],
+      "accuracy_class": "reference_eos",
+      "accuracy_notes": "IAPWS-IF97 / CoolProp Helmholtz EOS (<0.1% uncertainty on supported real fluids) and exact physical-stream exergy at stated T0/P0.",
+      "latency_class": "coolprop_ms",
+      "typical_latency_ms": 15,
+      "network_behavior": "offline",
+      "valid_domain": "Real-fluid states (IF97::Water, R134a, CO2, NH3, Nitrogen, Air) given (T,P), (T,Q), or (P,Q), plus electricity, fuel, mechanical, and heat streams.",
+      "limitations": [
+        "Accepts (T,P), (T,Q), or (P,Q) fluid states only; does NOT accept (P,h), (P,s), or (h,s) directly \u2014 for a single throttling (P,h) or turbine (P,s) exit, use 2-3 secant (T_guess, P2) calls with local script interpolation instead of blind bisection.",
+        "Uses CoolProp real-fluid EOS, NOT constant-cp textbook ideal gas; do not substitute for problems specifying fixed cp/k/R ideal-gas assumptions.",
+        "Returns enthalpy/entropy/exergy in metadata (enthalpy_kj_kg, entropy_kj_kg_k), not a canonical phase-region string (e.g. 'superheated vapor')."
+      ],
+      "common_pitfalls": [
+        "Passing nested state dicts, `mass_unit='kg/s'` (use `mass=1.0` in kg or `mass_flow_kg_s`), or requiring outlet_* fields when only a single state is needed.",
+        "Burning 20-35 calls doing manual bisection over T across multi-stage Rankine/Brayton/VCR cycles instead of 2-3 point secant interpolation for a single state or optimize_system_design for cycles.",
+        "Using bar or kPa instead of Pa for pressure_pa (1 bar = 100000 Pa, 1 kPa = 1000 Pa)."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/assess_exergy_match",
+        "exergy-imperative/optimize_system_design",
+        "exergy-imperative/optimize_thermal_pinch"
+      ],
+      "schema_metadata": {},
+      "input_hints": [
+        "Pass flat fields inside `request` (never nested state dicts). Single-state lookup needs only `stream_type='fluid'`, `fluid`, `mass` (kg), and either (`temperature_c`, `pressure_pa`) or (`pressure_pa`, `vapor_quality`).",
+        "Units: pressure in Pa (1 bar = 100000 Pa, 1 kPa = 1000 Pa), temperature in C, mass in kg (`mass_unit` accepts mass units like 'kg'/'t', NOT 'kg/s'; use `mass_flow_kg_s` for flowrate).",
+        "Single-state response exposes `metadata.enthalpy_kj_kg`, `metadata.entropy_kj_kg_k`, `metadata.reference_enthalpy_kj_kg`, and `metadata.reference_entropy_kj_kg_k`.",
+        "For two-state heat transfer, add `inlet_*` and `outlet_*` flat fields plus `reported_energy_basis='enthalpy_change'` and `output_unit='kWh'`.",
+        "For a single (P,h) throttling or (P,s) isentropic state inversion, run 2-3 secant `(T_guess, P2)` single-state calls and interpolate T in a local script/calculator."
+      ],
+      "example_args": {
+        "request": {
+          "stream_type": "fluid",
+          "fluid": "Water",
+          "mass": 1.0,
+          "temperature_c": 450.0,
+          "pressure_pa": 4000000.0,
+          "reference_temperature_c": 20.0
+        }
+      },
+      "secondary_example_args": {
+        "request": {
+          "stream_type": "fluid",
+          "fluid": "R134a",
+          "mass": 1.0,
+          "pressure_pa": 200000.0,
+          "vapor_quality": 1.0,
+          "reference_temperature_c": 20.0
+        }
+      }
+    },
+    {
+      "tool_id": "quantity-and-quality/account_energy",
+      "server": "quantity-and-quality",
+      "name": "account_energy",
+      "layer": 2,
+      "category": "energy_accounting",
+      "summary": "Account primary/secondary/final/useful energy and Applied Exergy.",
+      "description": "Account primary/secondary/final/useful energy and Applied Exergy.",
+      "required_args": [
+        "request"
+      ],
+      "optional_args": [],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact primary-to-secondary-to-final-to-useful energy and Applied Exergy conversion accounting.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Multi-stage energy chain accounting from primary input through conversion stages to Applied Exergy.",
+      "limitations": [
+        "Requires explicit stage inputs and efficiencies; does not query empirical national databases.",
+        "Does not perform capital or financial valuation."
+      ],
+      "common_pitfalls": [
+        "Passing raw text instead of structured request object.",
+        "Confusing first-law thermal efficiency with exergy factor fx."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/calculate_stream",
+        "quantity-and-quality/report_energy"
+      ],
+      "schema_metadata": {},
+      "input_hints": [
+        "Pass stage objects (`primary`, `secondary`, `final`, `useful`) inside `request`, each with `quantity`, `unit`, and `exergy_factor` (or `applied_exergy`). Do not pass `method` or `stages`."
+      ],
+      "example_args": {
+        "request": {
+          "primary": {
+            "quantity": 100.0,
+            "unit": "MWh",
+            "exergy_factor": 1.0
+          },
+          "useful": {
+            "quantity": 85.0,
+            "unit": "MWh",
+            "exergy_factor": 0.25
+          },
+          "output_exergy_unit": "MWh_ex"
+        }
+      }
+    },
+    {
+      "tool_id": "quantity-and-quality/report_energy",
+      "server": "quantity-and-quality",
+      "name": "report_energy",
+      "layer": 2,
+      "category": "energy_accounting",
+      "summary": "Create a quantity-plus-quality record from a supplied Exergy Factor.",
+      "description": "Create a quantity-plus-quality record from a supplied Exergy Factor.",
+      "required_args": [
+        "quantity",
+        "unit",
+        "exergy_factor"
+      ],
+      "optional_args": [
+        "reference",
+        "boundary",
+        "basis",
+        "label"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Deterministic Exergy Factor notation record builder from a caller-supplied fx.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Formatting a canonical quantity-plus-quality record once fx is already known.",
+      "limitations": [
+        "Does NOT compute fx from temperatures or fluid states; trusts the supplied exergy_factor.",
+        "Cannot validate whether an F0 temperature assumption is physically justified."
+      ],
+      "common_pitfalls": [
+        "Calling report_energy when thermal_exergy or calculate_stream should compute fx first."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/thermal_exergy",
+        "exergy-ledger/verify_notation"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "quantity-and-quality/thermal_exergy",
+      "server": "quantity-and-quality",
+      "name": "thermal_exergy",
+      "layer": 2,
+      "category": "thermal_exergy",
+      "summary": "Calculate thermal Exergy Factor from source and reference temperatures.",
+      "description": "Calculate thermal Exergy Factor from source and reference temperatures.",
+      "required_args": [
+        "quantity",
+        "source_c"
+      ],
+      "optional_args": [
+        "sink_c",
+        "unit"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact Carnot thermal exergy factor fx = 1 - T0/Ts (Kelvin) at canonical T0 = 20.0 C (293.15 K) unless sink_c is overridden.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Constant-temperature heat reservoirs strictly above ambient sink_c (process heat, steam, district heating, furnace heat).",
+      "limitations": [
+        "Isothermal reservoir formula only; for sensible heating/cooling across T_supply to T_return use logarithmic-mean T or calculate_stream.",
+        "Do NOT use for sub-ambient cooling/refrigeration below sink_c (use cooling_exergy instead).",
+        "Never call with fabricated temperatures for F0 blind ledger rows."
+      ],
+      "common_pitfalls": [
+        "Using thermal_exergy for sub-ambient cooling where Ts < T0.",
+        "Forgetting to match sink_c with problem dead state T0."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/assess_exergy_match",
+        "quantity-and-quality/thermal_cascade_match"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "source_c",
+          "sink_c"
+        ]
+      },
+      "input_hints": [
+        "Units: `source_c` and `sink_c` in degrees C (`sink_c` defaults to 20.0 C); `source_c` must be above `sink_c` (use `cooling_exergy` for sub-ambient)."
+      ],
+      "example_args": {
+        "quantity": 500.0,
+        "source_c": 180.0,
+        "sink_c": 20.0,
+        "unit": "MWh_th"
+      }
+    },
+    {
+      "tool_id": "quantity-and-quality/cooling_exergy",
+      "server": "quantity-and-quality",
+      "name": "cooling_exergy",
+      "layer": 2,
+      "category": "thermal_exergy",
+      "summary": "Calculate cooling-service Exergy Factor below an ambient sink.",
+      "description": "Calculate cooling-service Exergy Factor below an ambient sink.",
+      "required_args": [
+        "quantity",
+        "cold_service_c",
+        "ambient_sink_c"
+      ],
+      "optional_args": [
+        "unit"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact sub-ambient Carnot cooling exergy factor fx = (T0/Tc) - 1 in Kelvin.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Cooling, chilling, HVAC, cold storage, and cryogenic services strictly below ambient_sink_c.",
+      "limitations": [
+        "Requires cold_service_c < ambient_sink_c; invalid for heating above ambient.",
+        "Gives ideal reversible cooling work floor, not real chiller/compressor COP."
+      ],
+      "common_pitfalls": [
+        "Passing heating temperatures above ambient instead of calling thermal_exergy."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/assess_exergy_match",
+        "exergy-imperative/optimize_system_design"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "cold_service_c",
+          "ambient_sink_c"
+        ]
+      },
+      "input_hints": [
+        "Units: `cold_service_c` and `ambient_sink_c` in degrees C; `cold_service_c` must be strictly below `ambient_sink_c`."
+      ],
+      "example_args": {
+        "quantity": 100.0,
+        "cold_service_c": -10.0,
+        "ambient_sink_c": 20.0,
+        "unit": "kW_cooling"
+      }
+    },
+    {
+      "tool_id": "quantity-and-quality/capabilities",
+      "server": "quantity-and-quality",
+      "name": "capabilities",
+      "layer": 2,
+      "category": "reference_meta",
+      "summary": "List supported stream types and their calculation capabilities.",
+      "description": "List supported stream types and their calculation capabilities.",
+      "required_args": [],
+      "optional_args": [],
+      "accuracy_class": "diagnostic_meta",
+      "accuracy_notes": "Static capability introspection of quantity-and-quality stream types and fluid support.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Checking which stream types, carriers, or CoolProp fluid options quantity-and-quality supports.",
+      "limitations": [
+        "Metadata only; performs no thermodynamic calculation."
+      ],
+      "common_pitfalls": [
+        "Confusing quantity-and-quality/capabilities with exergy-imperative/capabilities."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/calculate_stream",
+        "quantity-and-quality/registry"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "quantity-and-quality/assess_exergy_match",
+      "server": "quantity-and-quality",
+      "name": "assess_exergy_match",
+      "layer": 2,
+      "category": "exergy_matching",
+      "summary": "Match source quality to demand quality and report exergy destruction.",
+      "description": "Match source quality to demand quality and report exergy destruction.",
+      "required_args": [
+        "source_fx",
+        "demand_fx"
+      ],
+      "optional_args": [
+        "demand_energy",
+        "first_law_efficiency",
+        "cop",
+        "sink_c",
+        "unit"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact Gouy-Stodola exergy destruction X_dest = T0 * S_gen (MWh_ex and MJ/K) for a single source-to-demand pairing.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Evaluating exergy destruction and second-law efficiency when serving one thermal demand with a known source_fx, demand_fx, and efficiency or COP.",
+      "limitations": [
+        "Evaluates one source-demand pair at a time; for ranking multiple candidate technologies use exergy-imperative/optimize_exergy_matching_tool.",
+        "Requires numeric source_fx and demand_fx (derive first via thermal_exergy/cooling_exergy if only temperatures are known)."
+      ],
+      "common_pitfalls": [
+        "Passing temperatures in C directly as source_fx/demand_fx instead of dimensionless fx in [0,1]."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/thermal_exergy",
+        "exergy-imperative/optimize_exergy_matching_tool"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "sink_c"
+        ]
+      },
+      "input_hints": [
+        "Supply dimensionless `source_fx` and `demand_fx` in (0, 1], plus either `first_law_efficiency` (0-1) or `cop` (>0) and `demand_energy`."
+      ],
+      "example_args": {
+        "source_fx": 1.0,
+        "demand_fx": 0.25,
+        "demand_energy": 100.0,
+        "first_law_efficiency": 0.9,
+        "sink_c": 20.0,
+        "unit": "MWh"
+      }
+    },
+    {
+      "tool_id": "quantity-and-quality/thermal_cascade_match",
+      "server": "quantity-and-quality",
+      "name": "thermal_cascade_match",
+      "layer": 2,
+      "category": "exergy_matching",
+      "summary": "Compare cascaded versus direct heating of ordered thermal demands.",
+      "description": "Compare cascaded versus direct heating of ordered thermal demands.",
+      "required_args": [
+        "source_temp_c",
+        "demands"
+      ],
+      "optional_args": [
+        "sink_c",
+        "unit"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact Second-Law comparison of cascaded serial heat utilization vs. parallel direct heating across ordered temperature tiers.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Quantifying exergy savings from cascading one high-temperature source across multiple ordered lower-temperature thermal demands.",
+      "limitations": [
+        "Thermodynamic cascade potential only; does not compute pinch heat-exchanger area or network topology (use optimize_thermal_pinch for HEN pinch)."
+      ],
+      "common_pitfalls": [
+        "Passing unsorted demands or using thermal_cascade_match when full multi-stream Linnhoff pinch analysis is required."
+      ],
+      "pairs_with": [
+        "exergy-imperative/optimize_thermal_pinch",
+        "quantity-and-quality/assess_exergy_match"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "source_temp_c",
+          "sink_c"
+        ]
+      },
+      "input_hints": [
+        "`demands` is a list of `[temp_c, energy]` two-element numeric arrays (NOT dicts), ordered from high to low temperature."
+      ],
+      "example_args": {
+        "source_temp_c": 600.0,
+        "demands": [
+          [
+            200.0,
+            100.0
+          ],
+          [
+            80.0,
+            150.0
+          ]
+        ],
+        "sink_c": 20.0,
+        "unit": "MWh"
+      }
+    },
+    {
+      "tool_id": "quantity-and-quality/minimum_separation_work",
+      "server": "quantity-and-quality",
+      "name": "minimum_separation_work",
+      "layer": 2,
+      "category": "separation_circularity",
+      "summary": "Ideal minimum separation work in MWh_ex per tonne of recovered species.",
+      "description": "Ideal minimum separation work in MWh_ex per tonne of recovered species.",
+      "required_args": [
+        "target_mole_fraction",
+        "molar_mass_g_per_mol"
+      ],
+      "optional_args": [
+        "recovery_fraction",
+        "sink_c"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact full binary Gibbs ideal minimum separation work (including both target and gangue/solvent entropy terms) in MWh_ex/t.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Thermodynamic lower bound for separating a target species from a dilute mixture/ore/flue gas given mole fraction and molar mass.",
+      "limitations": [
+        "Ideal reversible lower bound only (no activity-coefficient non-ideality or equipment second-law efficiency); real plants use 3-20x more exergy.",
+        "Requires mole fraction (not wt%) and explicit molar_mass_g_per_mol."
+      ],
+      "common_pitfalls": [
+        "Supplying weight percent instead of mole fraction.",
+        "Using simplified RT0*ln(1/x) instead of full binary Gibbs expression."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/circularity_exergy_advantage",
+        "exergy-imperative/screen_material_circularity_tool"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "molar_mass_g_per_mol",
+          "sink_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "quantity-and-quality/circularity_exergy_advantage",
+      "server": "quantity-and-quality",
+      "name": "circularity_exergy_advantage",
+      "layer": 2,
+      "category": "separation_circularity",
+      "summary": "Compare minimum exergy for virgin ore versus secondary feedstock recovery.",
+      "description": "Compare minimum exergy for virgin ore versus secondary feedstock recovery.",
+      "required_args": [
+        "virgin_mole_fraction",
+        "secondary_mole_fraction",
+        "molar_mass_g_per_mol"
+      ],
+      "optional_args": [
+        "reduction_gibbs_mj_per_kg",
+        "secondary_needs_reduction",
+        "sink_c"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact binary Gibbs separation + chemical reduction Gibbs exergy delta comparing virgin ore vs. secondary scrap.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Pure thermodynamic comparison of virgin vs. secondary material recovery when mole fractions and reduction_gibbs_mj_per_kg are known.",
+      "limitations": [
+        "Takes mole fractions (not wt%) and does not apply practical second-law efficiencies, CO2 grid factors, or byproduct transport economics (use screen_material_circularity_tool for practical screening)."
+      ],
+      "common_pitfalls": [
+        "Passing wt% as virgin_mole_fraction instead of converting or calling screen_material_circularity_tool."
+      ],
+      "pairs_with": [
+        "exergy-imperative/screen_material_circularity_tool",
+        "exergy-ledger/query_material_circularity"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "molar_mass_g_per_mol",
+          "reduction_gibbs_mj_per_kg",
+          "sink_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "quantity-and-quality/registry",
+      "server": "quantity-and-quality",
+      "name": "registry",
+      "layer": 2,
+      "category": "reference_meta",
+      "summary": "List the typed carrier suffix registry.",
+      "description": "List the typed carrier suffix registry.",
+      "required_args": [],
+      "optional_args": [],
+      "accuracy_class": "diagnostic_meta",
+      "accuracy_notes": "Static Exergy Factor typed carrier suffix registry.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Looking up canonical carrier suffixes (_elec, _heat, _solar, _chem, etc.) in Exergy Factor notation.",
+      "limitations": [
+        "Reference lookup only; performs no numerical calculation."
+      ],
+      "common_pitfalls": [
+        "Calling registry when an empirical ledger query is needed."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/tiers",
+        "exergy-ledger/verify_notation"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "quantity-and-quality/tiers",
+      "server": "quantity-and-quality",
+      "name": "tiers",
+      "layer": 2,
+      "category": "reference_meta",
+      "summary": "List Exergy Factor fidelity tiers.",
+      "description": "List Exergy Factor fidelity tiers.",
+      "required_args": [],
+      "optional_args": [],
+      "accuracy_class": "diagnostic_meta",
+      "accuracy_notes": "Static Exergy Factor fidelity tier definitions (F0 through F3).",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Explaining or checking F0/F1/F2/F3 fidelity tier rules and reporting requirements.",
+      "limitations": [
+        "Metadata only; does not classify a specific empirical row."
+      ],
+      "common_pitfalls": [
+        "Confusing fidelity tier lookup with ledger blindness index."
+      ],
+      "pairs_with": [
+        "exergy-ledger/get_blindness_index",
+        "exergy-ledger/resolve_temperature_state"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "quantity-and-quality/reference_examples",
+      "server": "quantity-and-quality",
+      "name": "reference_examples",
+      "layer": 2,
+      "category": "reference_meta",
+      "summary": "Find bundled reference examples by category or text.",
+      "description": "Find bundled reference examples by category or text.",
+      "required_args": [],
+      "optional_args": [
+        "category",
+        "text"
+      ],
+      "accuracy_class": "diagnostic_meta",
+      "accuracy_notes": "Curated bundled reference examples with verified Exergy Factor notation.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Searching bundled Exergy Factor worked examples by category or keyword.",
+      "limitations": [
+        "Static bundled examples only; not a live energy database."
+      ],
+      "common_pitfalls": [
+        "Searching reference_examples instead of exergy-ledger for country/sector statistics."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/reference_example"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "quantity-and-quality/reference_example",
+      "server": "quantity-and-quality",
+      "name": "reference_example",
+      "layer": 2,
+      "category": "reference_meta",
+      "summary": "Return one bundled reference example by stable identifier.",
+      "description": "Return one bundled reference example by stable identifier.",
+      "required_args": [
+        "reference_id"
+      ],
+      "optional_args": [],
+      "accuracy_class": "diagnostic_meta",
+      "accuracy_notes": "Exact lookup of one bundled reference example by stable reference_id.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Retrieving a specific known Exergy Factor example ID.",
+      "limitations": [
+        "Requires an exact reference_id; use reference_examples first if ID is unknown."
+      ],
+      "common_pitfalls": [
+        "Passing a ledger record_id like IHEU-01887 here instead of query_ledger."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/reference_examples"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/list_sources",
+      "server": "exergy-ledger",
+      "name": "list_sources",
+      "layer": 3,
+      "category": "ledger_discovery",
+      "summary": "List registered open and adapter-only data sources with live DB counts.",
+      "description": "List registered open and adapter-only data sources with live DB counts.",
+      "required_args": [],
+      "optional_args": [],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Exact live row counts from the SHA-256-verified local Exergy Ledger SQLite database.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 8,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Listing registered open data sources (Eurostat, EIA, Ember, IHEU, USGS, etc.) and row counts in the ledger.",
+      "limitations": [
+        "Requires local SQLite ledger cache (run exergy-lab download-db if offline)."
+      ],
+      "common_pitfalls": [
+        "Guessing source_id strings before calling list_sources or describe_ledger."
+      ],
+      "pairs_with": [
+        "exergy-ledger/describe_ledger",
+        "exergy-ledger/query_ledger"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/query_ledger",
+      "server": "exergy-ledger",
+      "name": "query_ledger",
+      "layer": 3,
+      "category": "ledger_query",
+      "summary": "Query physical-state energy and exergy records from the SQLite ledger.",
+      "description": "Query physical-state energy and exergy records from the SQLite ledger. Look up a single row by its exact record_id. Use source_id to filter by dataset, not by record. All supplied filters apply together; unknown physical values remain null.",
+      "required_args": [],
+      "optional_args": [
+        "geo_code",
+        "sector_code",
+        "stage",
+        "carrier",
+        "source_id",
+        "evidence_class",
+        "fidelity_tier",
+        "stream_type",
+        "year",
+        "scope",
+        "min_temp_c",
+        "max_temp_c",
+        "include_reference",
+        "limit",
+        "record_id"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Exact row retrieval from the 20,113-record Exergy Ledger SQLite database preserving F0 nulls and interval bounds.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 12,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Fetching individual physical-state records by record_id, geo_code, sector_code, carrier, source_id, or fidelity_tier.",
+      "limitations": [
+        "Returns raw rows (not de-duplicated totals); use summarize_ledger with scope='global_reconciled' or 'canonical_leaf' for aggregates to avoid double-counting.",
+        "F0 rows have temperature_basis='not_stated' and null fx \u2014 NEVER invent a temperature to compute point exergy.",
+        "Keep evidence_class='empirical' strictly separate from 'reference_calculation'."
+      ],
+      "common_pitfalls": [
+        "Summing raw query_ledger rows across overlapping scopes (double-counting).",
+        "Passing a record_id like IHEU-01887 into source_id instead of record_id."
+      ],
+      "pairs_with": [
+        "exergy-ledger/describe_ledger",
+        "exergy-ledger/summarize_ledger",
+        "exergy-ledger/resolve_temperature_state"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "min_temp_c",
+          "max_temp_c"
+        ]
+      },
+      "input_hints": [
+        "Pass exact `record_id` (e.g. `'IHEU-01887'`) for single-row audit, or filter by `source_id`/`geo_code`/`sector_code`/`fidelity_tier`. Unknown F0 temperatures stay null."
+      ],
+      "example_args": {
+        "record_id": "IHEU-01887"
+      }
+    },
+    {
+      "tool_id": "exergy-ledger/get_chain_view",
+      "server": "exergy-ledger",
+      "name": "get_chain_view",
+      "layer": 3,
+      "category": "ledger_query",
+      "summary": "Return interval-aware primary->applied Chain Views with second-law checks.",
+      "description": "Return interval-aware primary->applied Chain Views with second-law checks.",
+      "required_args": [],
+      "optional_args": [
+        "chain_id",
+        "geo_code",
+        "source_id",
+        "include_reference",
+        "limit"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Interval-aware primary-to-applied Chain Views with exact Second-Law consistency checks.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 12,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Inspecting multi-stage primary -> final -> applied exergy chains stored in the ledger.",
+      "limitations": [
+        "Covers chains registered in the SQLite ledger only; intervals remain wide where intermediate states are unmeasured."
+      ],
+      "common_pitfalls": [
+        "Collapsing interval bounds [fx_min, fx_max] into an unstated midpoint."
+      ],
+      "pairs_with": [
+        "exergy-ledger/query_ledger",
+        "quantity-and-quality/account_energy"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/find_electrification_opportunities",
+      "server": "exergy-ledger",
+      "name": "find_electrification_opportunities",
+      "layer": 3,
+      "category": "electrification_scenario",
+      "summary": "Screen useful heat using the reversible heating COP ceiling for its stated reservoirs, not expected equipment COP.",
+      "description": "Screen useful heat using the reversible heating COP ceiling for its stated reservoirs, not expected equipment COP.",
+      "required_args": [],
+      "optional_args": [
+        "max_temp_c",
+        "geo_code",
+        "sector_code",
+        "exclude_aggregates",
+        "limit"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Reversible heating COP ceiling screen over empirical useful-heat rows in the SQLite ledger.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 15,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Screening low-to-medium temperature industrial/building heat streams (e.g., <100 C or <200 C) for heat-pump electrification.",
+      "limitations": [
+        "Reports theoretical reversible Carnot COP ceiling for stated reservoirs, NOT installed real-world heat pump COP.",
+        "Excludes or flags F0 blind records without stated temperatures."
+      ],
+      "common_pitfalls": [
+        "Treating reversible COP ceiling as actual equipment COP without applying Carnot efficiency (typically 0.4-0.55)."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/assess_exergy_match",
+        "exergy-imperative/optimize_exergy_matching_tool",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "max_temp_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/recompute_t0_preview",
+      "server": "exergy-ledger",
+      "name": "recompute_t0_preview",
+      "layer": 3,
+      "category": "ledger_query",
+      "summary": "Preview dead-state T0 recomputation in memory without modifying stored files.",
+      "description": "Preview dead-state T0 recomputation in memory without modifying stored files.",
+      "required_args": [],
+      "optional_args": [
+        "sink_c",
+        "geo_code",
+        "source_id",
+        "include_reference",
+        "limit"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "In-memory dead-state T0 sensitivity recomputation over ledger rows without mutating SQLite.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 15,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Testing how climate / ambient dead-state temperature T0 (e.g., 0 C winter vs 35 C summer vs 20 C canonical) shifts ledger fx and exergy.",
+      "limitations": [
+        "Only recomputes temperature-resolved records; F0 blind rows remain null."
+      ],
+      "common_pitfalls": [
+        "Mixing non-canonical T0 results with canonical T0=20 C ledger totals without labeling T0."
+      ],
+      "pairs_with": [
+        "exergy-ledger/query_ledger",
+        "quantity-and-quality/thermal_exergy"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "sink_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/verify_notation",
+      "server": "exergy-ledger",
+      "name": "verify_notation",
+      "layer": 3,
+      "category": "ledger_query",
+      "summary": "Independently re-derive and verify fx or fx bounds directly from a notation string.",
+      "description": "Independently re-derive and verify fx or fx bounds directly from a notation string.",
+      "required_args": [
+        "notation"
+      ],
+      "optional_args": [],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Independent parser and Second-Law re-derivation of fx or [fx_min, fx_max] from an Exergy Factor notation string.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Auditing whether a written Exergy Factor notation string (e.g., '1.3 MWh_solar, fx = 0.932') is thermodynamically consistent.",
+      "limitations": [
+        "Validates notation grammar and mathematical fx consistency only; does not verify empirical measurement truth."
+      ],
+      "common_pitfalls": [
+        "Passing free prose instead of a formatted Exergy Factor notation string."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/report_energy",
+        "quantity-and-quality/registry"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/resolve_temperature_state",
+      "server": "exergy-ledger",
+      "name": "resolve_temperature_state",
+      "layer": 3,
+      "category": "blindness_state_resolution",
+      "summary": "Resolve thermal physical state via measured temps, steam pressure->Tsat, nameplate, or cited dictionary, returning fx, plain_gloss, and single next_question.",
+      "description": "Resolve thermal physical state via measured temps, steam pressure->Tsat, nameplate, or cited dictionary, returning fx, plain_gloss, and single next_question.",
+      "required_args": [],
+      "optional_args": [
+        "energy_mwh",
+        "carrier",
+        "stream_type",
+        "end_use",
+        "sector_code",
+        "sink_c",
+        "source_c",
+        "return_c",
+        "cold_service_c",
+        "ambient_sink_c",
+        "setpoint_c",
+        "pressure_bar_abs",
+        "pressure_bar_gauge",
+        "pressure_psi_g",
+        "nameplate_supply_c",
+        "nameplate_return_c",
+        "nameplate_pressure_bar_g",
+        "nameplate_pressure_bar_abs",
+        "process_key"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Resolves thermal state from measured T, saturated steam pressure->Tsat, equipment nameplate, or cited process dictionary with fidelity tier.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 6,
+      "network_behavior": "offline",
+      "valid_domain": "Upgrading a partially specified thermal stream (e.g., boiler gauge pressure in barg/psig, supply/return temps, or named industrial process) into fx + fidelity tier + next measurement question.",
+      "limitations": [
+        "Dictionary fallback yields lower fidelity bounds, not measured F2/F3 truth.",
+        "Does not perform full superheated steam CoolProp enthalpy/entropy calculations (use calculate_stream for exact steam states)."
+      ],
+      "common_pitfalls": [
+        "Confusing gauge pressure (barg/psig) with absolute pressure (bar_abs)."
+      ],
+      "pairs_with": [
+        "exergy-ledger/get_blindness_index",
+        "information-physics/price_measurement",
+        "quantity-and-quality/calculate_stream"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "energy_mwh",
+          "sink_c",
+          "source_c",
+          "return_c",
+          "cold_service_c",
+          "ambient_sink_c",
+          "setpoint_c",
+          "pressure_bar_abs",
+          "pressure_bar_gauge",
+          "pressure_psi_g",
+          "nameplate_supply_c",
+          "nameplate_return_c",
+          "nameplate_pressure_bar_g",
+          "nameplate_pressure_bar_abs"
+        ]
+      },
+      "input_hints": [
+        "Supply measured `source_c`, steam pressure (`pressure_bar_gauge`, `pressure_bar_abs`, or `pressure_psi_g`), nameplate temps, or `process_key`. Never invent a temperature for F0 rows."
+      ],
+      "example_args": {
+        "energy_mwh": 1000.0,
+        "carrier": "steam",
+        "pressure_bar_gauge": 6.0,
+        "sink_c": 20.0
+      }
+    },
+    {
+      "tool_id": "exergy-ledger/analyze_exergy_wedge",
+      "server": "exergy-ledger",
+      "name": "analyze_exergy_wedge",
+      "layer": 3,
+      "category": "electrification_scenario",
+      "summary": "Run the labeled Exergy Wedge electrification scenario with sensitivity ranges.",
+      "description": "Run the labeled Exergy Wedge electrification scenario with sensitivity ranges.",
+      "required_args": [],
+      "optional_args": [
+        "geo_code",
+        "sector_code",
+        "max_temp_c",
+        "limit"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Labeled Exergy Wedge electrification scenario over empirical ledger streams with sensitivity ranges.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 18,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Estimating regional/sectoral primary energy and exergy wedge savings from electrifying low/medium-temperature heat.",
+      "limitations": [
+        "Scenario model bounded by ledger temperature coverage; F0 blind demand is excluded or flagged separately."
+      ],
+      "common_pitfalls": [
+        "Reporting wedge scenario totals as measured historical reductions."
+      ],
+      "pairs_with": [
+        "exergy-ledger/find_electrification_opportunities",
+        "exergy-ledger/summarize_ledger"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "max_temp_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/get_blindness_index",
+      "server": "exergy-ledger",
+      "name": "get_blindness_index",
+      "layer": 3,
+      "category": "blindness_state_resolution",
+      "summary": "Return the Exergy Blindness Index and top missing-state bounties.",
+      "description": "Return the Exergy Blindness Index and top missing-state bounties.",
+      "required_args": [],
+      "optional_args": [
+        "geo_code",
+        "group_by",
+        "top_n"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Exact Exergy Blindness Index (share of energy in F0 unstated-temperature rows) and top missing-state bounties.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 14,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Quantifying where physical temperature/state data is missing across countries, sectors, or data sources (Eurostat, EIA, IHEU).",
+      "limitations": [
+        "Measures reporting blindness inside the ledger; does not price sensor ROI in currency (chain into information-physics/price_measurement)."
+      ],
+      "common_pitfalls": [
+        "Estimating blindness manually from a limited query_ledger slice instead of calling get_blindness_index."
+      ],
+      "pairs_with": [
+        "exergy-ledger/summarize_ledger",
+        "information-physics/price_measurement"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/match_symbiosis",
+      "server": "exergy-ledger",
+      "name": "match_symbiosis",
+      "layer": 3,
+      "category": "electrification_scenario",
+      "summary": "Run the labeled synthetic industrial-park waste-heat symbiosis scenario.",
+      "description": "Run the labeled synthetic industrial-park waste-heat symbiosis scenario.",
+      "required_args": [],
+      "optional_args": [
+        "max_distance_km",
+        "min_pinch_k",
+        "allow_heat_pump_boost",
+        "sink_c",
+        "limit"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Labeled synthetic industrial-park waste-heat donor-to-receiver symbiosis matcher with distance, pinch, and heat-pump boost options.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 14,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Screening waste-heat symbiosis matches between industrial donors and receivers under distance and pinch constraints.",
+      "limitations": [
+        "Uses labeled synthetic industrial-park scenario data; not a site-specific piping or hydraulic design."
+      ],
+      "common_pitfalls": [
+        "Treating synthetic park matches as real geolocated site engineering without site verification."
+      ],
+      "pairs_with": [
+        "exergy-imperative/optimize_thermal_pinch",
+        "exergy-imperative/optimize_exergy_matching_tool"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "max_distance_km",
+          "min_pinch_k",
+          "sink_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/screen_thermal_storage",
+      "server": "exergy-ledger",
+      "name": "screen_thermal_storage",
+      "layer": 3,
+      "category": "electrification_scenario",
+      "summary": "Screen thermal storage tiers (90-1000 C) for exergy factor and round-trip efficiency.",
+      "description": "Screen thermal storage tiers (90-1000 C) for exergy factor and round-trip efficiency.",
+      "required_args": [],
+      "optional_args": [
+        "storage_temps_c",
+        "sink_c",
+        "thermal_loss_fraction"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact Carnot exergy factor and round-trip exergy efficiency across thermal energy storage tiers (90-1000 C).",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Comparing hot-water, molten-salt, sand, concrete, or brick thermal storage temperatures for exergy quality and round-trip loss.",
+      "limitations": [
+        "Thermodynamic tier screening only; does not model transient tank stratification, CAPEX, or dispatch schedules."
+      ],
+      "common_pitfalls": [
+        "Confusing thermal round-trip energy efficiency with power-to-heat-to-power exergy efficiency."
+      ],
+      "pairs_with": [
+        "exergy-imperative/optimize_system_design",
+        "exergy-imperative/evaluate_project_economics"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "storage_temps_c",
+          "sink_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/run_exergy_benchmark",
+      "server": "exergy-ledger",
+      "name": "run_exergy_benchmark",
+      "layer": 3,
+      "category": "reference_meta",
+      "summary": "Run the draft 25-case internal self-consistency suite (circularity check only).",
+      "description": "Run the draft 25-case internal self-consistency suite (circularity check only).",
+      "required_args": [],
+      "optional_args": [],
+      "accuracy_class": "diagnostic_meta",
+      "accuracy_notes": "Internal 25-case self-consistency check of the ledger engine (circularity check only).",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 40,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Running the built-in ledger diagnostic self-consistency suite.",
+      "limitations": [
+        "Internal consistency verification only; not an external empirical benchmark."
+      ],
+      "common_pitfalls": [
+        "Calling run_exergy_benchmark during normal domain analysis."
+      ],
+      "pairs_with": [
+        "exergy-ledger/describe_ledger"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/describe_ledger",
+      "server": "exergy-ledger",
+      "name": "describe_ledger",
+      "layer": 3,
+      "category": "ledger_discovery",
+      "summary": "Return a complete navigation map of tables, safe SQL views, sources, scopes, and fidelity counts.",
+      "description": "Return a complete navigation map of tables, safe SQL views, sources, scopes, and fidelity counts.",
+      "required_args": [],
+      "optional_args": [],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Complete exact schema, safe SQL views, scopes, sources, and fidelity counts for the active SQLite ledger.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 10,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "First-step navigation of the Exergy Ledger database to discover valid geo_code, source_id, scope, and record counts.",
+      "limitations": [
+        "Metadata overview only; follow with summarize_ledger or query_ledger for specific numbers."
+      ],
+      "common_pitfalls": [
+        "Skipping describe_ledger and guessing invalid scope or source_id names."
+      ],
+      "pairs_with": [
+        "exergy-ledger/summarize_ledger",
+        "exergy-ledger/query_ledger"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/summarize_ledger",
+      "server": "exergy-ledger",
+      "name": "summarize_ledger",
+      "layer": 3,
+      "category": "ledger_query",
+      "summary": "Aggregate energy, known exergy, and F0 blindness server-side without double-counting.",
+      "description": "Aggregate energy, known exergy, and F0 blindness server-side without double-counting.",
+      "required_args": [],
+      "optional_args": [
+        "group_by",
+        "scope",
+        "geo_code",
+        "source_id",
+        "stage",
+        "carrier",
+        "fidelity_tier",
+        "year",
+        "limit"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Exact server-side SQL aggregation of energy, known exergy, and F0 blindness with scope de-duplication.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 14,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Computing totals, rankings, and country/sector/source/carrier breakdowns without double-counting (via scope='global_reconciled' or 'canonical_leaf').",
+      "limitations": [
+        "Aggregates across the ledger only; always inspect scope to avoid double-counting overlapping statistical aggregates.",
+        "Reports known exergy separately from F0 blind energy."
+      ],
+      "common_pitfalls": [
+        "Omitting scope or using query_ledger with limit=100 to manually sum totals."
+      ],
+      "pairs_with": [
+        "exergy-ledger/describe_ledger",
+        "exergy-ledger/get_blindness_index"
+      ],
+      "schema_metadata": {},
+      "input_hints": [
+        "Use `scope='global_reconciled'` (default) or `'canonical_leaf'` for non-double-counting totals; `group_by` supports `source_id`, `geo_code`, `sector_code`, `carrier`, `stage`, `fidelity_tier`."
+      ],
+      "example_args": {
+        "group_by": "source_id",
+        "scope": "global_reconciled",
+        "limit": 20
+      }
+    },
+    {
+      "tool_id": "exergy-ledger/query_material_circularity",
+      "server": "exergy-ledger",
+      "name": "query_material_circularity",
+      "layer": 3,
+      "category": "ledger_query",
+      "summary": "Query open material streams and waste-to-feedstock circularity matches.",
+      "description": "Query open material streams and waste-to-feedstock circularity matches.",
+      "required_args": [],
+      "optional_args": [
+        "material_code",
+        "limit"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Empirical open material streams and waste-to-feedstock circularity records from the SQLite ledger.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 10,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Looking up stored empirical material streams and circularity benchmarks (copper, steel, aluminum, lithium, etc.) in the ledger.",
+      "limitations": [
+        "Database lookup only; for custom ore/scrap grade calculations call exergy-imperative/screen_material_circularity_tool."
+      ],
+      "common_pitfalls": [
+        "Using query_material_circularity when custom wt% virgin vs secondary grades were provided in the prompt."
+      ],
+      "pairs_with": [
+        "exergy-imperative/screen_material_circularity_tool",
+        "quantity-and-quality/circularity_exergy_advantage"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/query_biosphere_restoration",
+      "server": "exergy-ledger",
+      "name": "query_biosphere_restoration",
+      "layer": 3,
+      "category": "ledger_query",
+      "summary": "Query open biosphere stocks and restoration Second-Law floors.",
+      "description": "Query open biosphere stocks and restoration Second-Law floors.",
+      "required_args": [],
+      "optional_args": [
+        "geo_code",
+        "limit"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Empirical open biosphere stock and Second-Law restoration floor records from the SQLite ledger.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 10,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Querying stored biosphere stocks, restoration Second-Law energy floors, and regional ecological baselines.",
+      "limitations": [
+        "Database lookup only; for custom facility thermal discharge / CO2 / land impact use exergy-imperative/assess_biosphere_impact_tool."
+      ],
+      "common_pitfalls": [
+        "Calling query_biosphere_restoration instead of assess_biosphere_impact_tool for a site-specific thermal reject or CO2 calculation."
+      ],
+      "pairs_with": [
+        "exergy-imperative/assess_biosphere_impact_tool",
+        "exergy-imperative/screen_restoration_option_tool"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/query_exergy_mismatch",
+      "server": "exergy-ledger",
+      "name": "query_exergy_mismatch",
+      "layer": 3,
+      "category": "ledger_query",
+      "summary": "Rank low-quality empirical streams by destroyed exergy at T0 = 20 C.",
+      "description": "Rank low-quality empirical streams by destroyed exergy at T0 = 20 C.",
+      "required_args": [],
+      "optional_args": [
+        "max_fx",
+        "limit"
+      ],
+      "accuracy_class": "empirical_sqlite",
+      "accuracy_notes": "Exact ranking of low-quality empirical ledger streams by destroyed exergy at canonical T0 = 20 C.",
+      "latency_class": "sqlite_ms",
+      "typical_latency_ms": 12,
+      "network_behavior": "sqlite_cache_download",
+      "valid_domain": "Finding the highest-destruction empirical energy mismatches (e.g., high-fx fuel burned for low-fx heat) in the database.",
+      "limitations": [
+        "Ranks temperature-resolved empirical rows only; F0 blind rows are excluded."
+      ],
+      "common_pitfalls": [
+        "Assuming mismatch rank equals economic priority without checking capital cost and guardrails."
+      ],
+      "pairs_with": [
+        "exergy-ledger/find_electrification_opportunities",
+        "exergy-imperative/optimize_exergy_matching_tool"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-ledger/evaluate_accounting_case",
+      "server": "exergy-ledger",
+      "name": "evaluate_accounting_case",
+      "layer": 3,
+      "category": "economics_stranded_asset",
+      "summary": "Run accounting contract v1 for fuel-to-service cost, replacement NPV, or stranded heat.",
+      "description": "Run accounting contract v1 for fuel-to-service cost, replacement NPV, or stranded heat.",
+      "required_args": [],
+      "optional_args": [
+        "mode",
+        "price_per_input_unit",
+        "input_unit",
+        "efficiency_or_cop",
+        "annual_service_mwh",
+        "unavoidable_replacement_usd",
+        "alternative_capex_usd",
+        "annual_net_savings_usd",
+        "horizon_years",
+        "discount_rate"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact deterministic accounting contract v1 for fuel-to-service cost, unavoidable-replacement NPV, or stranded heat.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Quick deterministic unit-service cost ($/MWh_service), replacement incremental capex NPV, or stranded waste-heat accounting.",
+      "limitations": [
+        "Single-project deterministic accounting contract; does not handle multi-world uncertainty or VoI (use information-physics/evaluate_decision_policy)."
+      ],
+      "common_pitfalls": [
+        "Mixing full replacement capex with incremental alternative_capex_usd over unavoidable_replacement_usd."
+      ],
+      "pairs_with": [
+        "exergy-imperative/evaluate_project_economics",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "annual_service_mwh",
+          "unavoidable_replacement_usd",
+          "alternative_capex_usd",
+          "annual_net_savings_usd",
+          "horizon_years"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/calculate_exergy",
+      "server": "exergy-imperative",
+      "name": "calculate_exergy",
+      "layer": 4,
+      "category": "energy_accounting",
+      "summary": "Assess a carrier, service, or technology with progressive-fidelity exergy accounting.",
+      "description": "Assess a carrier, service, or technology with progressive-fidelity exergy accounting.",
+      "required_args": [
+        "inputs"
+      ],
+      "optional_args": [
+        "mode"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Progressive-fidelity carrier, service, and technology exergy accounting using bundled engineering profiles.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 6,
+      "network_behavior": "offline",
+      "valid_domain": "Evaluating technology/service exergy profiles inside Exergy Imperative workflows (supports mode='validate-only'|'dry-run'|'execute').",
+      "limitations": [
+        "For exact IAPWS-IF97/CoolProp single-fluid steam/refrigerant state properties prefer quantity-and-quality/calculate_stream.",
+        "Requires structured inputs dict matching inspect_catalog contracts."
+      ],
+      "common_pitfalls": [
+        "Calling execute before validating inputs or passing fluid state dicts meant for quantity-and-quality/calculate_stream."
+      ],
+      "pairs_with": [
+        "exergy-imperative/inspect_catalog",
+        "exergy-imperative/assess_process"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "mode": [
+            "execute",
+            "dry-run",
+            "validate-only"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/assess_process",
+      "server": "exergy-imperative",
+      "name": "assess_process",
+      "layer": 4,
+      "category": "energy_accounting",
+      "summary": "Run an integrated process exergy, impact, opportunity, and economic assessment.",
+      "description": "Run an integrated process exergy, impact, opportunity, and economic assessment.",
+      "required_args": [
+        "inputs"
+      ],
+      "optional_args": [
+        "mode"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Integrated process exergy, emissions impact, retrofit opportunity, and techno-economic screening.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 10,
+      "network_behavior": "offline",
+      "valid_domain": "End-to-end single-process engineering + emissions + economic assessment from structured process inputs.",
+      "limitations": [
+        "Screening-grade process integration; does not replace detailed pinch HEN synthesis or uncertain multi-world capital policy.",
+        "Prefer validate-only or dry-run before execute."
+      ],
+      "common_pitfalls": [
+        "Omitting required process stream temperatures or mixing net/gross economic inputs."
+      ],
+      "pairs_with": [
+        "exergy-imperative/capabilities",
+        "exergy-imperative/evaluate_project_economics"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "mode": [
+            "execute",
+            "dry-run",
+            "validate-only"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/screen_impacts",
+      "server": "exergy-imperative",
+      "name": "screen_impacts",
+      "layer": 4,
+      "category": "biosphere_screening",
+      "summary": "Screen greenhouse gases and pollutant inventories with health context.",
+      "description": "Screen greenhouse gases and pollutant inventories with health context.",
+      "required_args": [
+        "inputs"
+      ],
+      "optional_args": [
+        "mode"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "GHG and criteria-pollutant inventory screening with sourced regional health context.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 6,
+      "network_behavior": "offline",
+      "valid_domain": "Screening CO2e, NOx, SO2, and PM2.5 emissions inventories for energy processes and fuel switches.",
+      "limitations": [
+        "Inventory factor screening only; does not perform atmospheric dispersion modeling."
+      ],
+      "common_pitfalls": [
+        "Blending monetized health damages directly into private project capex NPV."
+      ],
+      "pairs_with": [
+        "exergy-imperative/estimate_public_health_benefits",
+        "exergy-imperative/assess_biosphere_impact_tool"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "mode": [
+            "execute",
+            "dry-run",
+            "validate-only"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/estimate_public_health_benefits",
+      "server": "exergy-imperative",
+      "name": "estimate_public_health_benefits",
+      "layer": 4,
+      "category": "biosphere_screening",
+      "summary": "Apply sourced EPA regional ranges for monetized outdoor-air health benefits.",
+      "description": "Apply sourced EPA regional ranges for monetized outdoor-air health benefits.",
+      "required_args": [
+        "inputs"
+      ],
+      "optional_args": [
+        "mode"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Sourced US EPA regional benefit-per-ton (BPT) ranges for monetized outdoor-air pollutant reductions.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 5,
+      "network_behavior": "offline",
+      "valid_domain": "Estimating regional public-health dollar benefit ranges from avoiding NOx, SO2, and PM2.5 emissions.",
+      "limitations": [
+        "EPA US regional ranges only; do not extrapolate blindly to non-US demographics without stating the boundary.",
+        "Keep public-health externalities strictly separate from private cash flow."
+      ],
+      "common_pitfalls": [
+        "Adding EPA public health benefits into private investor IRR/payback."
+      ],
+      "pairs_with": [
+        "exergy-imperative/screen_impacts",
+        "information-physics/build_real_value_account"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "mode": [
+            "execute",
+            "dry-run",
+            "validate-only"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/evaluate_project_economics",
+      "server": "exergy-imperative",
+      "name": "evaluate_project_economics",
+      "layer": 4,
+      "category": "economics_stranded_asset",
+      "summary": "Calculate project cash flow, payback, levelized costs, and abatement economics.",
+      "description": "Calculate project cash flow, payback, levelized costs, and abatement economics.",
+      "required_args": [
+        "inputs"
+      ],
+      "optional_args": [
+        "mode"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Deterministic DCF cash flow, NPV, IRR, simple/discounted payback, LCOE/LCOH, and marginal abatement cost.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 5,
+      "network_behavior": "offline",
+      "valid_domain": "Single-project deterministic financial engineering (payback, NPV, levelized cost, $/tCO2e abatement).",
+      "limitations": [
+        "Deterministic single-scenario financial model; for multi-world physical uncertainty, VoI, or capital-constrained MCKP use information-physics."
+      ],
+      "common_pitfalls": [
+        "Forgetting that private financial payback ignores physical exergy destruction and safety guardrails."
+      ],
+      "pairs_with": [
+        "exergy-imperative/evaluate_stranded_asset_tool",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "mode": [
+            "execute",
+            "dry-run",
+            "validate-only"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/analyze_system",
+      "server": "exergy-imperative",
+      "name": "analyze_system",
+      "layer": 4,
+      "category": "system_optimization",
+      "summary": "Account for energy and exergy across arbitrary connected components.",
+      "description": "Account for energy and exergy across arbitrary connected components.",
+      "required_args": [
+        "inputs"
+      ],
+      "optional_args": [
+        "mode"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact component-level First- and Second-Law energy/exergy balance across user-supplied connected components.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 8,
+      "network_behavior": "offline",
+      "valid_domain": "Accounting for energy and exergy inflows, outflows, and destruction across an arbitrary multi-component flowsheet.",
+      "limitations": [
+        "Requires caller-supplied component stream energies/exergies; does not solve CoolProp real-fluid state equations or parametric cycle sweeps (use optimize_system_design for cycle models)."
+      ],
+      "common_pitfalls": [
+        "Using analyze_system without closing mass/energy balances across component boundaries."
+      ],
+      "pairs_with": [
+        "exergy-imperative/optimize_system_design",
+        "quantity-and-quality/calculate_stream"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "mode": [
+            "execute",
+            "dry-run",
+            "validate-only"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/analyze_material_balance",
+      "server": "exergy-imperative",
+      "name": "analyze_material_balance",
+      "layer": 4,
+      "category": "separation_circularity",
+      "summary": "Account for mass, composition, and explicitly supplied chemical exergy.",
+      "description": "Account for mass, composition, and explicitly supplied chemical exergy.",
+      "required_args": [
+        "inputs"
+      ],
+      "optional_args": [
+        "mode"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact mass, species composition, and caller-supplied chemical exergy balance across material streams.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 5,
+      "network_behavior": "offline",
+      "valid_domain": "Reconciling mass conservation, element/species splits, and chemical exergy flows in chemical or metallurgical plants.",
+      "limitations": [
+        "Requires explicitly supplied chemical exergy values per species; does not run reactive Gibbs equilibrium minimization."
+      ],
+      "common_pitfalls": [
+        "Omitting minor gangue/purge streams so mass balance fails to close."
+      ],
+      "pairs_with": [
+        "exergy-imperative/screen_material_circularity_tool",
+        "quantity-and-quality/minimum_separation_work"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "mode": [
+            "execute",
+            "dry-run",
+            "validate-only"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/capabilities",
+      "server": "exergy-imperative",
+      "name": "capabilities",
+      "layer": 4,
+      "category": "reference_meta",
+      "summary": "List workflows, input contracts, output schemas, and safety behavior.",
+      "description": "List workflows, input contracts, output schemas, and safety behavior.",
+      "required_args": [],
+      "optional_args": [],
+      "accuracy_class": "diagnostic_meta",
+      "accuracy_notes": "Complete contract manifest of Exergy Imperative workflows, schemas, and MCP safety boundaries.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Discovering exact input schemas and supported modes for Exergy Imperative workflow tools.",
+      "limitations": [
+        "Metadata only; performs no calculation."
+      ],
+      "common_pitfalls": [
+        "Confusing exergy-imperative/capabilities with quantity-and-quality/capabilities."
+      ],
+      "pairs_with": [
+        "exergy-imperative/inspect_catalog",
+        "exergy-imperative/run_workflow"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/run_workflow",
+      "server": "exergy-imperative",
+      "name": "run_workflow",
+      "layer": 4,
+      "category": "energy_accounting",
+      "summary": "Validate or calculate a recipe without writing artifacts.",
+      "description": "Validate or calculate a recipe without writing artifacts. Export via local Python or CLI.",
+      "required_args": [
+        "recipe"
+      ],
+      "optional_args": [
+        "mode",
+        "outputs"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Executes validated multi-step Exergy Imperative recipes returning structured in-response reports.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 20,
+      "network_behavior": "offline",
+      "valid_domain": "Running multi-step bundled or custom Exergy Imperative YAML/JSON recipes with validate-only, dry-run, or execute.",
+      "limitations": [
+        "MCP NEVER writes files to disk: outputs is accepted only for validate-only/dry-run preflight, and execute with outputs paths is REJECTED.",
+        "For authorized file exports, use the Imperative Python API or local CLI outside MCP."
+      ],
+      "common_pitfalls": [
+        "Passing outputs paths with mode='execute' over MCP (always rejected by policy)."
+      ],
+      "pairs_with": [
+        "exergy-imperative/inspect_catalog",
+        "exergy-imperative/capabilities"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "mode": [
+            "execute",
+            "dry-run",
+            "validate-only",
+            null
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/inspect_catalog",
+      "server": "exergy-imperative",
+      "name": "inspect_catalog",
+      "layer": 4,
+      "category": "live_scientific_apis",
+      "summary": "Inspect bundled catalogs or search capabilities without network access.",
+      "description": "Inspect bundled catalogs or search capabilities without network access. kind='live_lookup' can contact the selected external data provider. use_cache=true (default) reads and may populate a per-user disk cache; use_cache=false bypasses cache reads and writes but still permits network requests.",
+      "required_args": [
+        "kind"
+      ],
+      "optional_args": [
+        "category",
+        "pack",
+        "region",
+        "project_type",
+        "include_unavailable",
+        "name",
+        "query",
+        "search_kind",
+        "domain",
+        "source",
+        "latitude",
+        "longitude",
+        "indicator",
+        "ambient_temp_c",
+        "use_cache",
+        "limit"
+      ],
+      "accuracy_class": "live_external_api",
+      "accuracy_notes": "Offline catalog lookup for bundled profiles/materials/models/byproducts, OR live_lookup across 15 keyless open scientific APIs normalized to Second-Law SI with SHA-256 provenance.",
+      "latency_class": "network_s",
+      "typical_latency_ms": 600,
+      "network_behavior": "optional_live_cache",
+      "valid_domain": "Inspecting bundled catalogs (kind='profiles'|'materials'|'system_models'|'byproducts'|'open_sources'|'search') OR fetching live data (kind='live_lookup') from Materials Project, JARVIS-DFT, MC3D, NOMAD, PubChem, NASA POWER, Open-Meteo, PVGIS, USGS, EPA TRI/GHGRP, Energy-Charts, UK Carbon Intensity, World Bank, OpenAlex.",
+      "limitations": [
+        "kind='live_lookup' makes external network requests and writes local disk cache when use_cache=true \u2014 NEVER send private/confidential facility data in live_lookup queries.",
+        "External APIs may rate-limit or be unreachable offline; check open_sources first."
+      ],
+      "common_pitfalls": [
+        "Sending proprietary site data to public APIs.",
+        "Forgetting kind='open_sources' to check exact source slugs before kind='live_lookup'."
+      ],
+      "pairs_with": [
+        "exergy-imperative/optimize_material_design",
+        "exergy-imperative/optimize_system_design"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "ambient_temp_c"
+        ]
+      },
+      "input_hints": [
+        "Valid `kind` enum: `profiles`, `datasets`, `technology_packs`, `pack_coverage`, `health_factors`, `materials`, `system_models`, `byproducts`, `open_sources`, `live_lookup`, `workflow`, `search`."
+      ],
+      "example_args": {
+        "kind": "materials"
+      }
+    },
+    {
+      "tool_id": "exergy-imperative/optimize_exergy_matching_tool",
+      "server": "exergy-imperative",
+      "name": "optimize_exergy_matching_tool",
+      "layer": 4,
+      "category": "exergy_matching",
+      "summary": "Rank supply options by destroyed exergy and generated entropy.",
+      "description": "Rank supply options by destroyed exergy and generated entropy.",
+      "required_args": [
+        "demand_energy_mwh",
+        "demand_temp_c"
+      ],
+      "optional_args": [
+        "candidates",
+        "return_temp_c",
+        "ambient_temp_c",
+        "baseline_name"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact Second-Law ranking of competing heat/power supply candidates by destroyed exergy (MWh_ex) and entropy generation (MJ/K).",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 3,
+      "network_behavior": "offline",
+      "valid_domain": "Comparing and ranking multiple supply technologies (heat pump, gas boiler, CHP, solar thermal, district heat, resistance) for a specified thermal demand.",
+      "limitations": [
+        "Thermodynamic ranking only (does not optimize CAPEX under capital budgets \u2014 chain into information-physics/evaluate_decision_policy).",
+        "Requires known demand_temp_c (do not invent temperature for F0 blind rows)."
+      ],
+      "common_pitfalls": [
+        "Calling assess_exergy_match repeatedly instead of ranking all candidates in one optimize_exergy_matching_tool call."
+      ],
+      "pairs_with": [
+        "exergy-ledger/find_electrification_opportunities",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "demand_energy_mwh",
+          "demand_temp_c",
+          "return_temp_c",
+          "ambient_temp_c"
+        ]
+      },
+      "input_hints": [
+        "Omit `candidates` to rank the built-in standard thermal supply options (`natural-gas-boiler`, `heat-pump`, `waste-heat-cascade`, `chp`, `solar-thermal`, etc.) by destroyed exergy."
+      ],
+      "example_args": {
+        "demand_energy_mwh": 160.0,
+        "demand_temp_c": 140.0,
+        "ambient_temp_c": 20.0
+      }
+    },
+    {
+      "tool_id": "exergy-imperative/screen_material_circularity_tool",
+      "server": "exergy-imperative",
+      "name": "screen_material_circularity_tool",
+      "layer": 4,
+      "category": "separation_circularity",
+      "summary": "Screen virgin vs secondary recovery or evaluate byproduct valorization.",
+      "description": "Screen virgin vs secondary recovery or evaluate byproduct valorization. In circularity mode, if molar_mass_g_per_mol is omitted and the formula cannot be resolved locally, this can query PubChem; supply molar mass to avoid that lookup. Byproduct mode is local. When a rate sheet supplies freight rates, bind all three transport rate inputs instead of mode presets. Convert MJ_ex to MWh_ex by dividing by 3600 and kg CO2e to tCO2e by dividing by 1000. Omitted upgrading and disposal terms use screening defaults. use_cache=true (default) reads and may populate a per-user disk cache; use_cache=false bypasses cache reads and writes but still permits network requests.",
+      "required_args": [],
+      "optional_args": [
+        "material_code",
+        "mass_tonnes",
+        "virgin_grade_wt_pct",
+        "secondary_grade_wt_pct",
+        "molar_mass_g_per_mol",
+        "reduction_gibbs_mj_per_kg",
+        "virgin_second_law_eff",
+        "secondary_second_law_eff",
+        "grid_emission_tco2e_per_mwh",
+        "ambient_temp_c",
+        "mode",
+        "pathway_id",
+        "formula",
+        "waste_name",
+        "moisture_fraction",
+        "dry_before_use",
+        "transport_distance_km",
+        "transport_mode",
+        "upgrading_exergy_mwh_per_t",
+        "displaced_virgin_exergy_mwh_per_t",
+        "avoided_disposal_exergy_mwh_per_t",
+        "displaced_co2_t_per_t",
+        "displaced_feedstock_usd_per_t",
+        "upgrading_cost_usd_per_t",
+        "avoided_tipping_fee_usd_per_t",
+        "use_cache",
+        "transport_exergy_mwh_ex_per_t_km",
+        "transport_cost_usd_per_t_km",
+        "transport_emissions_tco2e_per_t_km"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Full binary Gibbs + 92-element Szargut chemical exergy + practical second-law efficiency circularity screen, AND 18 curated F1 industrial byproduct valorization pathways.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 8,
+      "network_behavior": "optional_live_cache",
+      "valid_domain": "Comparing virgin ore vs. secondary scrap (in wt%!) with grid CO2e and efficiency, OR screening byproduct valorization (mode='byproduct': slag, fly ash, red mud, whey, digestate, etc.) with moisture drying penalty and transport break-even km.",
+      "limitations": [
+        "In circularity mode, omitting molar_mass_g_per_mol for an unknown formula may trigger a live PubChem lookup; pass molar_mass_g_per_mol explicitly to stay strictly offline.",
+        "When custom freight rate sheets are given, bind ALL three transport_*_per_t_km inputs instead of transport_mode presets."
+      ],
+      "common_pitfalls": [
+        "Passing only transport_cost_usd_per_t_km without the exergy/emissions freight rates.",
+        "Confusing wt% here with mole fraction in quantity-and-quality/circularity_exergy_advantage."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/circularity_exergy_advantage",
+        "exergy-ledger/query_material_circularity",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "mass_tonnes",
+          "virgin_grade_wt_pct",
+          "secondary_grade_wt_pct",
+          "molar_mass_g_per_mol",
+          "reduction_gibbs_mj_per_kg",
+          "grid_emission_tco2e_per_mwh",
+          "ambient_temp_c",
+          "transport_distance_km",
+          "upgrading_exergy_mwh_per_t",
+          "displaced_virgin_exergy_mwh_per_t",
+          "avoided_disposal_exergy_mwh_per_t",
+          "displaced_feedstock_usd_per_t",
+          "upgrading_cost_usd_per_t",
+          "avoided_tipping_fee_usd_per_t",
+          "transport_exergy_mwh_ex_per_t_km",
+          "transport_cost_usd_per_t_km",
+          "transport_emissions_tco2e_per_t_km"
+        ]
+      },
+      "input_hints": [
+        "Valid `mode`: `'circularity'` (virgin vs scrap recovery using `material_code` like `'CU'`, `'AL'`, `'FE'`, `'NI'`, `'ZN'`, `'LI'`, `mass_tonnes`, `virgin_grade_wt_pct`, `secondary_grade_wt_pct`) or `'byproduct'` (waste valorization using `pathway_id`/`waste_name`, `moisture_fraction`, `transport_distance_km`).",
+        "Supply `material_code` or `molar_mass_g_per_mol` to avoid any live PubChem lookup."
+      ],
+      "example_args": {
+        "mode": "circularity",
+        "material_code": "CU",
+        "mass_tonnes": 10000.0,
+        "virgin_grade_wt_pct": 0.5,
+        "secondary_grade_wt_pct": 85.0,
+        "ambient_temp_c": 20.0
+      }
+    },
+    {
+      "tool_id": "exergy-imperative/assess_biosphere_impact_tool",
+      "server": "exergy-imperative",
+      "name": "assess_biosphere_impact_tool",
+      "layer": 4,
+      "category": "biosphere_screening",
+      "summary": "Assess thermal, carbon, and land consequences in physical units only.",
+      "description": "Assess thermal, carbon, and land consequences in physical units only.",
+      "required_args": [],
+      "optional_args": [
+        "thermal_reject_mwh",
+        "reject_temp_c",
+        "receiving_water_temp_c",
+        "receiving_water_limit_c",
+        "water_flow_m3_per_s",
+        "co2_emitted_tonnes",
+        "restoration_dac_mwh_ex_per_tco2",
+        "land_disturbed_km2",
+        "biome_solar_npp_mwh_ex_per_km2_yr",
+        "ambient_temp_c"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Physical-units-only assessment of thermal discharge plume temperature rise, CO2 DAC restoration exergy floor, and disturbed land solar-NPP exergy.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Screening cooling-water thermal discharge limits, carbon restoration exergy liability, and land-use biosphere impacts strictly in physical units.",
+      "limitations": [
+        "Outputs physical units only (never monetizes biosphere harm into dollars).",
+        "Well-mixed river thermal plume approximation; not a 3D CFD hydrothermal plume model."
+      ],
+      "common_pitfalls": [
+        "Trying to price ecological limit breaches in dollars instead of passing them as hard guardrails to information-physics."
+      ],
+      "pairs_with": [
+        "exergy-imperative/screen_restoration_option_tool",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "thermal_reject_mwh",
+          "reject_temp_c",
+          "receiving_water_temp_c",
+          "receiving_water_limit_c",
+          "water_flow_m3_per_s",
+          "co2_emitted_tonnes",
+          "land_disturbed_km2",
+          "ambient_temp_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/screen_restoration_option_tool",
+      "server": "exergy-imperative",
+      "name": "screen_restoration_option_tool",
+      "layer": 4,
+      "category": "biosphere_screening",
+      "summary": "Screen Second-Law efficiency, entropy generation, and unit capex/opex of a restoration intervention.",
+      "description": "Screen Second-Law efficiency, entropy generation, and unit capex/opex of a restoration intervention.",
+      "required_args": [
+        "intervention_type",
+        "target_quantity",
+        "theoretical_min_mwh_ex_per_unit",
+        "empirical_mwh_ex_per_unit",
+        "unit_label"
+      ],
+      "optional_args": [
+        "capex_usd",
+        "opex_usd_per_yr",
+        "ambient_temp_c"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Second-Law efficiency, entropy generation, and unit capex/opex screening for restoration interventions (DAC, desalination, soil/water remediation).",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Benchmarking empirical restoration technologies against their theoretical Second-Law minimum exergy floor plus unit CAPEX/OPEX.",
+      "limitations": [
+        "Requires caller-supplied theoretical_min_mwh_ex_per_unit and empirical_mwh_ex_per_unit; does not compute site-specific project DCF."
+      ],
+      "common_pitfalls": [
+        "Passing energy quantity instead of exergy (MWh_ex) per unit."
+      ],
+      "pairs_with": [
+        "exergy-imperative/assess_biosphere_impact_tool",
+        "exergy-ledger/query_biosphere_restoration"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "capex_usd",
+          "opex_usd_per_yr",
+          "ambient_temp_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/evaluate_stranded_asset_tool",
+      "server": "exergy-imperative",
+      "name": "evaluate_stranded_asset_tool",
+      "layer": 4,
+      "category": "economics_stranded_asset",
+      "summary": "Quantify undepreciated book value and net stranded capital cost for one or more retirement years.",
+      "description": "Quantify undepreciated book value and net stranded capital cost for one or more retirement years.",
+      "required_args": [
+        "capital_cost",
+        "commissioning_year",
+        "planned_life_years"
+      ],
+      "optional_args": [
+        "retirement_year",
+        "retirement_years",
+        "residual_value",
+        "recoverable_value",
+        "decommissioning_cost",
+        "currency"
+      ],
+      "accuracy_class": "exact_thermodynamic",
+      "accuracy_notes": "Exact straight-line undepreciated book value and net stranded capital cost across one or multiple early retirement years.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Quantifying book-value write-down, salvage recovery, decommissioning cost, and net stranded capital for retiring boilers, turbines, or fossil assets early.",
+      "limitations": [
+        "Book-value / accounting stranding calculation only; does not discount future lost operating cash flows or evaluate replacement NPV."
+      ],
+      "common_pitfalls": [
+        "Omitting decommissioning_cost or confusing net stranded cost with replacement capex."
+      ],
+      "pairs_with": [
+        "exergy-imperative/evaluate_project_economics",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "planned_life_years",
+          "retirement_years"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "exergy-imperative/optimize_material_design",
+      "server": "exergy-imperative",
+      "name": "optimize_material_design",
+      "layer": 4,
+      "category": "material_design",
+      "summary": "Optimize material selection, composite bounds, or thermal stacks.",
+      "description": "Optimize material selection, composite bounds, or thermal stacks. Nonempty live_materials can contact the selected OPTIMADE provider. use_cache=true (default) reads and may populate a per-user disk cache; use_cache=false bypasses cache reads and writes but still permits network requests.",
+      "required_args": [],
+      "optional_args": [
+        "mode",
+        "objective",
+        "custom_exponents",
+        "candidates",
+        "live_materials",
+        "live_provider",
+        "use_cache",
+        "category",
+        "constraints",
+        "recycled_content_fraction",
+        "operational_exergy_mj_per_kg",
+        "matrix",
+        "reinforcement",
+        "volume_fractions",
+        "halpin_tsai_xi",
+        "layers",
+        "heat_load_w",
+        "area_m2",
+        "ambient_temp_c",
+        "convection_h_w_m2k",
+        "max_hot_temp_c"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Exact Ashby performance indices + 92-element Szargut lifecycle exergy Pareto frontier, Voigt/Reuss/Halpin-Tsai composite bounds, and 1D multi-layer thermal resistance stacks.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 12,
+      "network_behavior": "optional_live_cache",
+      "valid_domain": "Structural/thermal/electrical/storage material selection (mode='selection'), composite property bounds (mode='composite'), or multi-layer insulation/conduction thermal stacks (mode='thermal_stack').",
+      "limitations": [
+        "Nonempty live_materials contacts external OPTIMADE providers (network/cache); keep offline by omitting live_materials.",
+        "1D steady-state conduction/convection in thermal_stack mode (no 2D/3D thermal bridging or radiation view factors)."
+      ],
+      "common_pitfalls": [
+        "Forgetting to specify mode ('selection' | 'composite' | 'thermal_stack')."
+      ],
+      "pairs_with": [
+        "exergy-imperative/inspect_catalog",
+        "exergy-imperative/screen_material_circularity_tool"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "operational_exergy_mj_per_kg",
+          "heat_load_w",
+          "area_m2",
+          "ambient_temp_c",
+          "convection_h_w_m2k",
+          "max_hot_temp_c"
+        ]
+      },
+      "input_hints": [
+        "Valid `mode`: `'selection'`, `'composite'`, `'thermal_stack'`. Valid `objective` (12): `stiff_tie`, `stiff_beam`, `stiff_panel`, `strong_tie`, `strong_beam`, `strong_panel`, `thermal_insulator`, `light_insulator`, `heat_spreader`, `thermal_storage`, `electrical_conductor`, `specific_energy_electrode`.",
+        "Omit `category` to screen ALL built-in materials (there is NO `category='structural'`; valid categories are `structural_metal`, `composite`, `construction`, `thermal_insulation`, `refractory`, `thermal_storage`, `electronics_thermal`, `electrochemical`, `bio_feedstock`, `process_media`).",
+        "Omit `live_materials` to stay 100% offline on the bundled catalog."
+      ],
+      "example_args": {
+        "mode": "selection",
+        "objective": "stiff_beam"
+      }
+    },
+    {
+      "tool_id": "exergy-imperative/optimize_thermal_pinch",
+      "server": "exergy-imperative",
+      "name": "optimize_thermal_pinch",
+      "layer": 4,
+      "category": "thermal_pinch",
+      "summary": "Run exact Linnhoff Pinch Analysis, Grand Composite Curve, across-pinch heat pump check, and delta-T_min exergy-vs-area sweep.",
+      "description": "Run exact Linnhoff Pinch Analysis, Grand Composite Curve, across-pinch heat pump check, and delta-T_min exergy-vs-area sweep.",
+      "required_args": [
+        "streams"
+      ],
+      "optional_args": [
+        "delta_t_min_c",
+        "ambient_temp_c",
+        "hot_utility_temp_c",
+        "cold_utility_temp_c",
+        "delta_t_min_sweep_c"
+      ],
+      "accuracy_class": "exact_pinch",
+      "accuracy_notes": "Exact Linnhoff Problem Table Algorithm, Grand Composite Curve (GCC), across-pinch heat pump check, and delta-T_min exergy-vs-area Pareto sweep.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 8,
+      "network_behavior": "offline",
+      "valid_domain": "Multi-stream process heat integration: finding pinch temperature, minimum hot/cold utility targets (QH_min, QC_min), heat pump placement across the pinch, and optimal delta-T_min.",
+      "limitations": [
+        "Assumes constant CP (m_dot * c_p) per stream segment; split phase-change streams into separate sensible/latent segments.",
+        "Computes utility/exergy/area targets rather than full piping layout."
+      ],
+      "common_pitfalls": [
+        "Mixing kW/K and MW/K across streams.",
+        "Placing a heat pump entirely above or below the pinch instead of across it."
+      ],
+      "pairs_with": [
+        "quantity-and-quality/thermal_cascade_match",
+        "exergy-imperative/optimize_exergy_matching_tool"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "delta_t_min_c",
+          "ambient_temp_c",
+          "hot_utility_temp_c",
+          "cold_utility_temp_c",
+          "delta_t_min_sweep_c"
+        ]
+      },
+      "input_hints": [
+        "Each stream dict in `streams` MUST use exact keys `name`, `t_in_c`, `t_out_c`, `cp_kw_per_k` (NOT `supply_temp_c` or `heat_capacity_flowrate_kw_per_k`). Hot vs cold is inferred from `t_in_c > t_out_c` (optional `kind`: `'hot'`/`'cold'`)."
+      ],
+      "example_args": {
+        "streams": [
+          {
+            "name": "H1",
+            "t_in_c": 170.0,
+            "t_out_c": 60.0,
+            "cp_kw_per_k": 3.0
+          },
+          {
+            "name": "C1",
+            "t_in_c": 20.0,
+            "t_out_c": 135.0,
+            "cp_kw_per_k": 2.0
+          }
+        ],
+        "delta_t_min_c": 10.0,
+        "ambient_temp_c": 20.0
+      }
+    },
+    {
+      "tool_id": "exergy-imperative/optimize_system_design",
+      "server": "exergy-imperative",
+      "name": "optimize_system_design",
+      "layer": 4,
+      "category": "system_optimization",
+      "summary": "Optimize thermal/power, electrochemical/electronics, and synthetic/biofuel system designs (parametric Pareto + sensitivities) or diagnose flowsheet bottlenecks.",
+      "description": "Optimize thermal/power, electrochemical/electronics, and synthetic/biofuel system designs (parametric Pareto + sensitivities) or diagnose flowsheet bottlenecks.",
+      "required_args": [],
+      "optional_args": [
+        "mode",
+        "model",
+        "params",
+        "param_grid",
+        "constraints",
+        "components",
+        "ambient_temp_c"
+      ],
+      "accuracy_class": "parametric_model",
+      "accuracy_notes": "Constrained parametric Pareto optimization & sensitivity across 18 built-in Second-Law engineering models (cycles, electrochemistry, synfuels) plus Tsatsaronis/Van Gool flowsheet bottleneck diagnosis.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 18,
+      "network_behavior": "offline",
+      "valid_domain": "Parametric system design optimization (heat pump, Rankine, Brayton, ORC, electrolyzer, fuel cell, battery, DAC, synfuel/biofuel loops) or flowsheet exergy bottleneck diagnosis (mode='diagnose').",
+      "limitations": [
+        "Parametric engineering models (call inspect_catalog(kind='system_models') to check exact model names and parameter keys); NOT a general-purpose CoolProp arbitrary state-point table solver for textbook ThermoQA exam problems."
+      ],
+      "common_pitfalls": [
+        "Guessing model names without checking inspect_catalog(kind='system_models').",
+        "Using it expecting exact ThermoQA textbook cycle table numbers with custom reheat/extraction topologies."
+      ],
+      "pairs_with": [
+        "exergy-imperative/inspect_catalog",
+        "exergy-imperative/analyze_system",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "unit_args": [
+          "ambient_temp_c"
+        ]
+      },
+      "input_hints": [
+        "Valid `mode`: `'parametric'` (with `model` and optional `params`/`param_grid`) or `'bottleneck'` (with `components` list).",
+        "Valid `model` (18): `steam_cycle`, `brayton_cycle`, `orc_cycle`, `heat_pump`, `multistage_compressor`, `furnace_recuperator`, `heat_exchanger`, `electrolyzer`, `fuel_cell`, `battery_pack`, `electronics_cooling`, `power_to_methanol`, `fischer_tropsch_esaf`, `green_ammonia`, `biofuel_hefa`, `biofuel_ethanol`, `biofuel_btl_gasification`, `biomethane_upgrading`."
+      ],
+      "example_args": {
+        "mode": "parametric",
+        "model": "heat_pump",
+        "ambient_temp_c": 20.0
+      }
+    },
+    {
+      "tool_id": "information-physics/evaluate_decision_policy",
+      "server": "information-physics",
+      "name": "evaluate_decision_policy",
+      "layer": 5,
+      "category": "capital_decision_policy",
+      "summary": "PRIMARY DECISION ENGINE: Given competing real-world actions, predicted outcomes across uncertain worlds (in currency and MWh_ex), named non-compensatory guardrails, and optional checks, return ACT_NOW, CHECK_FIRST (with exact signal-by-signal action playbook), DO_NOT_ACT, or BLOCKED_BY_GUARDRAIL before committing capital.",
+      "description": "PRIMARY DECISION ENGINE: Given competing real-world actions, predicted outcomes across uncertain worlds (in currency and MWh_ex), named non-compensatory guardrails, and optional checks, return ACT_NOW, CHECK_FIRST (with exact signal-by-signal action playbook), DO_NOT_ACT, or BLOCKED_BY_GUARDRAIL before committing capital. Set unresolved permit or safety approval to null in case_guardrails. An imperfect inspection is not approval. Do not invent probabilities, costs, or payoff estimates as facts; report missing evidence and treat the result as screening, not clearance.",
+      "required_args": [
+        "worlds",
+        "options"
+      ],
+      "optional_args": [
+        "case_guardrails",
+        "case_id",
+        "checks",
+        "currency",
+        "current_channel",
+        "current_fidelity",
+        "horizon_label",
+        "sink_c",
+        "title",
+        "verified_fidelity"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact Bayesian expected-value / EVSI contingency policy engine with non-compensatory safety/permit guardrails (returns act_now, check_first, do_not_act, or blocked_by_guardrail).",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 4,
+      "network_behavior": "offline",
+      "valid_domain": "Single-project real-world capital decisions under physical uncertainty (e.g., F0 worlds), competing options, optional pre-commitment sensors/audits, and hard safety/regulatory guardrails.",
+      "limitations": [
+        "financial_payoff_by_world must be GROSS payoff before upfront_cost_currency (passing net payoff double-subtracts capex).",
+        "Any guardrail that is false OR null (unresolved permit/safety approval) blocks admissibility \u2014 NEVER set an unverified guardrail to true.",
+        "Decision screening only, NOT autonomous spending or engineering clearance; render decision_record.display verbatim first."
+      ],
+      "common_pitfalls": [
+        "Passing net instead of gross financial_payoff_by_world.",
+        "Setting unresolved permits to true after a favorable inspection signal.",
+        "Omitting decision_record.display in the user-facing response."
+      ],
+      "pairs_with": [
+        "information-physics/allocate_decision_portfolio",
+        "information-physics/price_measurement",
+        "information-physics/export_value_case"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "current_fidelity": [
+            "F0",
+            "F1",
+            "F2",
+            "F3"
+          ],
+          "verified_fidelity": [
+            "F0",
+            "F1",
+            "F2",
+            "F3"
+          ]
+        },
+        "unit_args": [
+          "sink_c"
+        ]
+      },
+      "input_hints": [
+        "Each option in `options` MUST use `id`, `upfront_cost_currency` (NOT `upfront_cost`), and `financial_payoff_by_world` (`{world_id: gross_return}`, NOT `outcomes`). Set `is_safe_fallback: true` on a zero-cost do-nothing baseline.",
+        "Put unresolved permits/approvals in `case_guardrails` with value `null` (false = breached, true = verified pass). `checks` accepts `{id, cost, accuracy}` or explicit `matrix`."
+      ],
+      "example_args": {
+        "currency": "USD",
+        "worlds": [
+          {
+            "id": "high_t",
+            "probability": 0.45
+          },
+          {
+            "id": "low_t",
+            "probability": 0.55
+          }
+        ],
+        "options": [
+          {
+            "id": "direct_hx",
+            "upfront_cost_currency": 120000,
+            "financial_payoff_by_world": {
+              "high_t": 450000,
+              "low_t": 40000
+            }
+          },
+          {
+            "id": "do_nothing",
+            "upfront_cost_currency": 0,
+            "financial_payoff_by_world": {
+              "high_t": 0,
+              "low_t": 0
+            },
+            "is_safe_fallback": true
+          }
+        ],
+        "checks": [
+          {
+            "id": "downhole_log",
+            "cost": 18000,
+            "accuracy": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "tool_id": "information-physics/allocate_decision_portfolio",
+      "server": "information-physics",
+      "name": "allocate_decision_portfolio",
+      "layer": 5,
+      "category": "portfolio_mckp",
+      "summary": "PRIMARY CAPITAL ALLOCATOR: Allocate a real capital budget and optional max_projects cap across multiple competing multi-action and check-first decisions via exact MCKP while quarantining guardrail-blocked projects.",
+      "description": "PRIMARY CAPITAL ALLOCATOR: Allocate a real capital budget and optional max_projects cap across multiple competing multi-action and check-first decisions via exact MCKP while quarantining guardrail-blocked projects. Include unresolved approvals in each project's case_guardrails with null values. Inspection signals do not waive those requirements. This is screening, not clearance.",
+      "required_args": [
+        "projects"
+      ],
+      "optional_args": [
+        "budget_currency",
+        "capital_basis",
+        "max_projects",
+        "optimizer",
+        "work_budget_units"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact Multiple-Choice Knapsack (MCKP) capital allocator jointly selecting act_now tiers and check_first playbooks while quarantining guardrail-blocked projects.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 10,
+      "network_behavior": "offline",
+      "valid_domain": "Allocating a real plant/portfolio capex budget (budget_currency, optional max_projects, capital_basis='expected'|'worst_case_peak') across multiple competing projects with optional check-first playbooks.",
+      "limitations": [
+        "Quarantines any project with false/null guardrails regardless of ROI; inspection signals do not waive unresolved permits.",
+        "Screening tool only, not spending authority; render decision_record.display verbatim first."
+      ],
+      "common_pitfalls": [
+        "Using greedy ROI ranking manually instead of exact MCKP.",
+        "Forgetting capital_basis='worst_case_peak' when hard cash limits cannot be exceeded on bad check outcomes."
+      ],
+      "pairs_with": [
+        "information-physics/evaluate_decision_policy",
+        "information-physics/export_value_case"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "capital_basis": [
+            "expected",
+            "worst_case_peak"
+          ],
+          "optimizer": [
+            "exact_mckp",
+            "greedy_top1"
+          ]
+        },
+        "bounds": {
+          "budget_currency": {
+            "min": 0
+          },
+          "max_projects": {
+            "min": 0
+          },
+          "work_budget_units": {
+            "min": 1
+          }
+        }
+      },
+      "input_hints": [
+        "Each entry in `projects` has the same schema as `evaluate_decision_policy` (`case_id`, `worlds`, `options` with `upfront_cost_currency` + `financial_payoff_by_world`, and `case_guardrails` where unresolved permits are `null` and failed safety limits are `false`).",
+        "Use `optimizer='exact_mckp'` and `budget_currency` (USD/EUR) for globally optimal discrete selection."
+      ],
+      "example_args": {
+        "budget_currency": 280000,
+        "optimizer": "exact_mckp",
+        "projects": [
+          {
+            "case_id": "SITE-A",
+            "worlds": [
+              {
+                "id": "base",
+                "probability": 1.0
+              }
+            ],
+            "options": [
+              {
+                "id": "a_hp",
+                "upfront_cost_currency": 120000,
+                "financial_payoff_by_world": {
+                  "base": 365000
+                }
+              }
+            ],
+            "case_guardrails": {
+              "safety_limit": true
+            }
+          }
+        ]
+      }
+    },
+    {
+      "tool_id": "information-physics/price_measurement",
+      "server": "information-physics",
+      "name": "price_measurement",
+      "layer": 5,
+      "category": "value_of_information",
+      "summary": "Quantify the cost of physical data blindness (MWh_ex, MJ/K, nats, and real money), rank candidate sensors/meters/audits by net $ VoI, ROI, payback, and break-even $/MWh_ex, and emit non-compensatory status-quo vs.",
+      "description": "Quantify the cost of physical data blindness (MWh_ex, MJ/K, nats, and real money), rank candidate sensors/meters/audits by net $ VoI, ROI, payback, and break-even $/MWh_ex, and emit non-compensatory status-quo vs. measured accounts.",
+      "required_args": [
+        "worlds",
+        "candidate_measurements",
+        "exergy_price_per_mwh_ex"
+      ],
+      "optional_args": [
+        "affected_party",
+        "case_id",
+        "currency",
+        "current_channel",
+        "current_fidelity",
+        "guardrails",
+        "horizon_label",
+        "measured_fidelity",
+        "sink_c",
+        "title"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact Value of Information (EVPI/EVSI in MWh_ex, MJ/K, nats, and currency), ROI, payback, and break-even $/MWh_ex for candidate sensors/meters/audits.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 4,
+      "network_behavior": "offline",
+      "valid_domain": "Pricing whether a sensor, sub-meter, thermography survey, or plant audit is worth buying to resolve F0 physical data blindness.",
+      "limitations": [
+        "Single-asset measurement valuation; for allocating an instrumentation budget across many sites use rank_measurement_portfolio.",
+        "Requires explicit exergy_price_per_mwh_ex and calibrated candidate_measurements channels."
+      ],
+      "common_pitfalls": [
+        "Confusing price_measurement (exergy-priced audit VoI) with evaluate_decision_policy (full multi-option capex + contingency playbook)."
+      ],
+      "pairs_with": [
+        "exergy-ledger/get_blindness_index",
+        "information-physics/rank_measurement_portfolio",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "current_fidelity": [
+            "F0",
+            "F1",
+            "F2",
+            "F3"
+          ],
+          "measured_fidelity": [
+            "F0",
+            "F1",
+            "F2",
+            "F3"
+          ]
+        },
+        "unit_args": [
+          "exergy_price_per_mwh_ex",
+          "sink_c"
+        ]
+      },
+      "input_hints": [
+        "Each world in `worlds` requires `id` and `exergy_destroyed_mwh` (avoidable exergy destruction in MWh_ex) plus `probability`. Supply `candidate_measurements` (`{id, cost, accuracy}`) and `exergy_price_per_mwh_ex`."
+      ],
+      "example_args": {
+        "worlds": [
+          {
+            "id": "hot",
+            "probability": 0.5,
+            "exergy_destroyed_mwh": 400.0
+          },
+          {
+            "id": "mild",
+            "probability": 0.5,
+            "exergy_destroyed_mwh": 120.0
+          }
+        ],
+        "candidate_measurements": [
+          {
+            "id": "temp_meter",
+            "cost": 5000,
+            "accuracy": 0.95
+          }
+        ],
+        "exergy_price_per_mwh_ex": 80.0
+      }
+    },
+    {
+      "tool_id": "information-physics/rank_measurement_portfolio",
+      "server": "information-physics",
+      "name": "rank_measurement_portfolio",
+      "layer": 5,
+      "category": "portfolio_mckp",
+      "summary": "Solve exact Multiple-Choice Knapsack (MCKP) allocation of an instrumentation/audit budget across blind physical assets (with Value of Computation and optional max_deployments cap) while quarantining guardrail-blocked cases.",
+      "description": "Solve exact Multiple-Choice Knapsack (MCKP) allocation of an instrumentation/audit budget across blind physical assets (with Value of Computation and optional max_deployments cap) while quarantining guardrail-blocked cases.",
+      "required_args": [
+        "cases"
+      ],
+      "optional_args": [
+        "budget_currency",
+        "max_deployments",
+        "optimizer",
+        "work_budget_units"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact MCKP allocation of an instrumentation/audit budget across multiple blind physical assets with Value of Computation.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 8,
+      "network_behavior": "offline",
+      "valid_domain": "Choosing which sensors, meters, or audits to deploy across multiple blind facilities under a fixed measurement budget and optional max_deployments cap.",
+      "limitations": [
+        "Allocates measurement/instrumentation budgets only; for mixed capex + check-first project portfolios use allocate_decision_portfolio."
+      ],
+      "common_pitfalls": [
+        "Using rank_measurement_portfolio when projects include full capital retrofits alongside checks."
+      ],
+      "pairs_with": [
+        "information-physics/price_measurement",
+        "exergy-ledger/get_blindness_index"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "optimizer": [
+            "exact_mckp",
+            "greedy_top1"
+          ]
+        },
+        "bounds": {
+          "budget_currency": {
+            "min": 0
+          },
+          "max_deployments": {
+            "min": 0
+          },
+          "work_budget_units": {
+            "min": 1
+          }
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "information-physics/evaluate_resource_bounded_identifiability",
+      "server": "information-physics",
+      "name": "evaluate_resource_bounded_identifiability",
+      "layer": 5,
+      "category": "channel_identifiability",
+      "summary": "Audit whether a claim and its protected guardrails are identified within an authorized integer compute budget (B*), pricing compute cost, real compute MWh_ex, and net VoC.",
+      "description": "Audit whether a claim and its protected guardrails are identified within an authorized integer compute budget (B*), pricing compute cost, real compute MWh_ex, and net VoC.",
+      "required_args": [
+        "claim",
+        "threshold",
+        "worlds",
+        "budget_steps",
+        "authorized_budget_units"
+      ],
+      "optional_args": [
+        "affected_party",
+        "case_id",
+        "currency",
+        "fidelity_tier",
+        "guardrails",
+        "relation",
+        "sink_c"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact audit of whether a claim and its guardrails become identified within an integer compute budget B*, pricing compute cost, MWh_ex, and net Value of Computation (VoC).",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 4,
+      "network_behavior": "offline",
+      "valid_domain": "Deciding whether spending additional simulation/analysis compute steps (within authorized_budget_units) actually resolves an engineering claim or guardrail.",
+      "limitations": [
+        "Evaluates identifiability over the declared worlds and budget_steps model; does not execute the underlying simulations."
+      ],
+      "common_pitfalls": [
+        "Treating extra compute budget as capable of resolving physical observation blindness that only a field sensor can resolve."
+      ],
+      "pairs_with": [
+        "information-physics/evaluate_channel_identification",
+        "information-physics/export_value_case"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "fidelity_tier": [
+            "F0",
+            "F1",
+            "F2",
+            "F3"
+          ],
+          "relation": [
+            "at_least",
+            "at_most"
+          ]
+        },
+        "bounds": {
+          "authorized_budget_units": {
+            "min": 0
+          }
+        },
+        "unit_args": [
+          "sink_c"
+        ]
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "information-physics/evaluate_channel_identification",
+      "server": "information-physics",
+      "name": "evaluate_channel_identification",
+      "layer": 5,
+      "category": "channel_identifiability",
+      "summary": "Evaluate whether current disclosures identify a claim under partial observation; returns identified value intervals, claim status, guardrail checks, EVPI/EVSI, and ranked next measurements.",
+      "description": "Evaluate whether current disclosures identify a claim under partial observation; returns identified value intervals, claim status, guardrail checks, EVPI/EVSI, and ranked next measurements.",
+      "required_args": [
+        "claim",
+        "threshold",
+        "worlds",
+        "channels",
+        "current_channel_id"
+      ],
+      "optional_args": [
+        "relation"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact partial-observation interval identification, claim verification status, guardrail check, and EVPI/EVSI over discrete observation channels.",
+      "latency_class": "fast_ms",
+      "typical_latency_ms": 3,
+      "network_behavior": "offline",
+      "valid_domain": "Auditing whether current disclosures/measurements prove a threshold claim (e.g., exergy_savings >= threshold) or leave an unidentifiable interval.",
+      "limitations": [
+        "Discrete world and channel matrix representation; continuous states must be discretized into representative worlds."
+      ],
+      "common_pitfalls": [
+        "Claiming a threshold is proven when the identified interval straddles the threshold."
+      ],
+      "pairs_with": [
+        "information-physics/compute_channel_projection",
+        "information-physics/price_measurement"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "relation": [
+            "at_least",
+            "at_most"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "information-physics/compute_channel_projection",
+      "server": "information-physics",
+      "name": "compute_channel_projection",
+      "layer": 5,
+      "category": "channel_identifiability",
+      "summary": "Project two physical-state distributions through an observation channel and audit the Data Processing Inequality (visible vs.",
+      "description": "Project two physical-state distributions through an observation channel and audit the Data Processing Inequality (visible vs. hidden distinguishability in nats and bits).",
+      "required_args": [
+        "p",
+        "q",
+        "channel"
+      ],
+      "optional_args": [],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact information-theoretic channel projection and Data Processing Inequality (DPI) audit in nats and bits.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Quantifying how much distinguishability (KL / mutual information in nats & bits) between two physical distributions p and q survives a coarse/noisy sensor or disclosure channel.",
+      "limitations": [
+        "Requires normalized discrete probability distributions p, q and stochastic channel matrix."
+      ],
+      "common_pitfalls": [
+        "Supplying unnormalized rows in channel matrix."
+      ],
+      "pairs_with": [
+        "information-physics/evaluate_channel_identification"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "information-physics/build_real_value_account",
+      "server": "information-physics",
+      "name": "build_real_value_account",
+      "layer": 5,
+      "category": "audit_passport",
+      "summary": "Build a per-party non-compensatory Physical-Economic Account with named guardrails, keeping financial cash flow, physical exergy/entropy, and protected limits separate.",
+      "description": "Build a per-party non-compensatory Physical-Economic Account with named guardrails, keeping financial cash flow, physical exergy/entropy, and protected limits separate.",
+      "required_args": [
+        "id",
+        "label",
+        "account_type",
+        "affected_party",
+        "fidelity_tier"
+      ],
+      "optional_args": [
+        "currency",
+        "dimensions",
+        "guardrails",
+        "notes",
+        "protected_threshold_met",
+        "unit"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact non-compensatory per-party Physical-Economic Account separating currency, physical exergy/entropy, affected parties, and named guardrails.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Constructing structured per-party accounts (operator, community, grid, regulator) with separate financial, physical, and guardrail ledgers before sealing a Value Case.",
+      "limitations": [
+        "Accounting structure builder only; performs no optimization or cash-flow modeling."
+      ],
+      "common_pitfalls": [
+        "Collapsing physical MWh_ex or guardrail status into a single dollar score."
+      ],
+      "pairs_with": [
+        "information-physics/export_value_case",
+        "information-physics/evaluate_decision_policy"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "account_type": [
+            "asset_state",
+            "service_flow",
+            "intervention_change",
+            "mechanism_impact"
+          ],
+          "fidelity_tier": [
+            "F0",
+            "F1",
+            "F2",
+            "F3"
+          ]
+        }
+      },
+      "input_hints": []
+    },
+    {
+      "tool_id": "information-physics/export_value_case",
+      "server": "information-physics",
+      "name": "export_value_case",
+      "layer": 5,
+      "category": "audit_passport",
+      "summary": "Mint a canonical, tamper-evident SHA-256 Value Case passport with explicit non-claims.",
+      "description": "Mint a canonical, tamper-evident SHA-256 Value Case passport with explicit non-claims.",
+      "required_args": [
+        "case_id",
+        "title"
+      ],
+      "optional_args": [
+        "accounts",
+        "exergy_value_of_information",
+        "identification",
+        "provenance"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Canonical JSON serialization and tamper-evident SHA-256 Value Case passport with explicit non-claims.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Sealing a completed multi-layer Exergy Lab analysis (accounts, VoI, identification, provenance) into an auditable SHA-256 passport.",
+      "limitations": [
+        "Seals data integrity only \u2014 explicitly does NOT certify empirical field truth, regulatory compliance, or spending approval."
+      ],
+      "common_pitfalls": [
+        "Presenting a sealed SHA-256 passport as regulatory or engineering certification."
+      ],
+      "pairs_with": [
+        "information-physics/verify_value_case",
+        "information-physics/build_real_value_account"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    },
+    {
+      "tool_id": "information-physics/verify_value_case",
+      "server": "information-physics",
+      "name": "verify_value_case",
+      "layer": 5,
+      "category": "audit_passport",
+      "summary": "Re-derive a Value Case passport SHA-256 digest and report what it does not certify.",
+      "description": "Re-derive a Value Case passport SHA-256 digest and report what it does not certify.",
+      "required_args": [
+        "passport"
+      ],
+      "optional_args": [],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact SHA-256 digest re-derivation and tamper verification of a Value Case passport plus explicit non-certification statement.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 2,
+      "network_behavior": "offline",
+      "valid_domain": "Verifying that a previously exported Value Case passport has not been altered since sealing.",
+      "limitations": [
+        "Checks cryptographic digest integrity only; does not re-run upstream physics or validate external assumptions."
+      ],
+      "common_pitfalls": [
+        "Treating cryptographic verification as proof that input assumptions were physically measured."
+      ],
+      "pairs_with": [
+        "information-physics/export_value_case"
+      ],
+      "schema_metadata": {},
+      "input_hints": []
+    }
+  ]
+}

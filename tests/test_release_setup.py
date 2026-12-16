@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from exergy_lab import (
+    MCP_LAYERS,
     PYTHON_LAYERS,
     adapters,
     build_mcp_config,
@@ -41,7 +42,7 @@ def test_release_and_setup_share_exact_versions(tmp_path, durable_uvx):
     assert (
         release["umbrella"]
         == f"exergy-lab=={package['version']}"
-        == "exergy-lab==0.3.6"
+        == "exergy-lab==0.3.7"
     )
     assert (
         package["dependencies"]
@@ -54,7 +55,9 @@ def test_release_and_setup_share_exact_versions(tmp_path, durable_uvx):
         ]
     )
     assert release["ledger_data"]["release"] == "v0.4.3"
-    assert release["mcp_tool_count"] == 60
+    assert release["domain_mcp_tool_count"] == 60
+    assert release["router_mcp_tool_count"] == 2
+    assert release["mcp_tool_count"] == 62
     assert (
         cli.main(["setup", "--project", str(tmp_path), "--mode", "uvx", "--skip-db"])
         == 0
@@ -73,13 +76,13 @@ def test_release_and_setup_share_exact_versions(tmp_path, durable_uvx):
         "install",
         "--python",
         "3.11",
-        "exergy-lab==0.3.6",
+        "exergy-lab==0.3.7",
     ]
     assert release["uvx_setup"] == [
         "uvx",
         "--python",
         "3.11",
-        "exergy-lab==0.3.6",
+        "exergy-lab==0.3.7",
         "setup",
     ]
     assert release["permissions"]["mcp_workflow_output"] == "in_response_only"
@@ -145,7 +148,7 @@ def test_disposable_prefix_never_emits_cached_launchers(
     except OSError:
         executable.touch()
     monkeypatch.setattr(sys, "executable", str(executable))
-    for layer in PYTHON_LAYERS:
+    for layer in MCP_LAYERS:
         (scripts / (layer.mcp_command + (".exe" if os.name == "nt" else ""))).touch()
     assert adapters.is_ephemeral_uvx_env()
     assert cli.main(["setup", "--project", str(tmp_path), "--skip-db"]) == 0
@@ -228,7 +231,7 @@ def test_cursor_and_opencode_preserve_disabled_environment(tmp_path, durable_uvx
         path = tmp_path / name
         path.write_text(raw)
         out = adapters.merge_mcp_config_file(path, config_format=fmt, mode="uvx")
-        assert not out["conflicts"] and out["total_servers_in_file"] == 4
+        assert not out["conflicts"] and out["total_servers_in_file"] == 5
         updated = _JsonDocument(path.read_text(), jsonc=True).root.value[root][
             "exergy-ledger"
         ]

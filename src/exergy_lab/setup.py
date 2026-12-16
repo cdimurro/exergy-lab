@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import PYTHON_LAYERS, TOTAL_MCP_TOOLS
+from . import MCP_LAYERS, TOTAL_MCP_TOOLS
 from .adapters import (
     merge_mcp_config_file,
     resolve_local_mcp_executable,
@@ -45,7 +45,7 @@ def get_skill_markdown() -> str:
 def _all_local_mcp_commands_available() -> bool:
     return all(
         resolve_local_mcp_executable(layer.mcp_command) is not None
-        for layer in PYTHON_LAYERS
+        for layer in MCP_LAYERS
         if layer.mcp_command is not None
     )
 
