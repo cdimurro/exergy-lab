@@ -196,6 +196,7 @@ def register_decision_subcommands(sub: argparse._SubParsersAction) -> None:
 
     rmcp = sub.add_parser(
         "router-mcp",
+        aliases=("mcp",),
         help="Run the bundled Exergy Lab Decision Router stdio MCP server (2 advisor tools).",
     )
     rmcp.set_defaults(func=_cmd_router_mcp)

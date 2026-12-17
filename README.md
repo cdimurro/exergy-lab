@@ -1,5 +1,12 @@
 # Exergy Lab
 
+[![CI](https://github.com/cdimurro/exergy-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/cdimurro/exergy-lab/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/exergy-lab.svg)](https://pypi.org/project/exergy-lab/)
+[![npm](https://img.shields.io/npm/v/exergy-lab.svg)](https://www.npmjs.com/package/exergy-lab)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![MCP Registry](https://img.shields.io/badge/MCP_Registry-io.github.cdimurro%2Fexergy--lab-blue)](https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.cdimurro%2Fexergy-lab)
+[![M8ven Score](https://m8ven.ai/badge/mcp/cdimurro/exergy-lab)](https://m8ven.ai/mcp/cdimurro/exergy-lab?s=readme)
+
 One-command installer and unified CLI for the open-source 5-layer **Exergy Lab**
 stack: thermodynamic physics, empirical physical-state data, Exergy-Matching
 optimization, material circularity, biosphere screening, and closed-loop
@@ -15,21 +22,21 @@ physical-economic capital decisions.
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
 **Recommended: install persistently with `uv`.** These commands target the
-`0.3.7` release; a public install requires all pinned releases to be on PyPI.
+`0.3.8` release; a public install requires all pinned releases to be on PyPI.
 
 ```bash
-uv tool install --python 3.11 "exergy-lab==0.3.7"
+uv tool install --python 3.11 "exergy-lab==0.3.8"
 exergy-lab setup --dry-run
 exergy-lab setup
 exergy-lab doctor --strict
 ```
 
-For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.3.7" setup`.
+For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.3.8" setup`.
 It writes an absolute `uvx` path with version-pinned server arguments, not
 temporary executables from the uv cache. Evicting that cache may require
 downloading packages again. If you move or uninstall uv, rerun setup with the
 new uv location. Python developers can instead run
-`python -m pip install "exergy-lab==0.3.7"` in their persistent environment and use
+`python -m pip install "exergy-lab==0.3.8"` in their persistent environment and use
 `python -m exergy_lab setup` (Windows: `py -m exergy_lab setup` when the launcher
 selects that environment).
 
@@ -102,7 +109,7 @@ exergy-lab manifest
 exergy-lab doctor                        # Fast local check; does not prove MCP readiness
 exergy-lab doctor --strict               # Actual stdio probes and pinned SQLite verification
 exergy-lab doctor --strict --mode uvx    # Verify the generated uvx launchers
-exergy-lab download-db                   # Dataset v0.4.3, separate from Ledger code 0.4.5
+exergy-lab download-db                   # Dataset v0.4.3, separate from Ledger code 0.4.6
 
 # Instant (<3 ms) trained decision model for 60-tool routing, chains & limitations
 exergy-lab decide "Compare a 900 C gas boiler vs 85 C heat pump for 500 MWh heat"
@@ -134,7 +141,7 @@ exergy-lab mcp-config --format opencode
 ```
 
 For an upgrade, back up your client config, run
-`uv tool install --upgrade --python 3.11 "exergy-lab==0.3.7"` and preview setup.
+`uv tool install --upgrade --python 3.11 "exergy-lab==0.3.8"` and preview setup.
 Setup preserves comments in VS Code and OpenCode JSONC and leaves unowned
 fields (such as environment settings and disabled states) in place.
 Conflicting transports or customized launch commands are skipped and reported;

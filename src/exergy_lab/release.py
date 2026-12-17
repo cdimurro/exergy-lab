@@ -13,7 +13,7 @@ LEDGER_RECORDS = 20_113
 LEDGER_SPEC = "0.2"
 
 
-__version__ = "0.3.7"
+__version__ = "0.3.8"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -75,7 +75,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_server_key="quantity-and-quality",
         mcp_command="quantity-quality-mcp",
         mcp_tool_count=14,
-        version="0.14.4",
+        version="0.14.5",
         extras="[fluids]",
         protocol_name="Quantity and Quality",
         role="Deterministic thermodynamic physics kernel (Carnot, matching, separation)",
@@ -91,7 +91,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_server_key="exergy-ledger",
         mcp_command="exergy-ledger-mcp",
         mcp_tool_count=18,
-        version="0.4.5",
+        version="0.4.6",
         role="Unified 3-domain physical-state SQLite database and verifiable RL gym",
     ),
     StackLayer(
@@ -105,7 +105,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_server_key="exergy-imperative",
         mcp_command="exergy-mcp",
         mcp_tool_count=18,
-        version="0.11.2",
+        version="0.11.3",
         role=(
             "Material/pinch/system design optimization, 15 keyless open scientific APIs, "
             "18 byproduct valorization pathways, circularity, biosphere, and economics"
@@ -122,7 +122,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_server_key="information-physics",
         mcp_command="information-physics-mcp",
         mcp_tool_count=10,
-        version="0.2.3",
+        version="0.2.4",
         role=(
             "Physical-economic decision engine (act_now vs check_first, exact MCKP "
             "capital allocation, VoI, RBI & non-compensatory accounting)"

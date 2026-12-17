@@ -83,7 +83,7 @@ def test_runtime_version_mismatch_is_not_hidden_by_protocol(tmp_path, monkeypatc
         layer, [str(tmp_path / "missing")], "local", 3, None
     )
     assert report["ok"] is False
-    assert "Expected information-physics==0.2.3; got 0.2.1" in report["error"]
+    assert "Expected information-physics==0.2.4; got 0.2.1" in report["error"]
 
 
 def test_sqlite_checksum_verification_and_missing_state(tmp_path, monkeypatch):

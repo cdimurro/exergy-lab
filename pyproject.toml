@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exergy-lab"
-version = "0.3.7"
+version = "0.3.8"
 description = "Installer, MCP configurator, and unified CLI for the open-source Exergy Lab stack (60 MCP tools + bundled Agent Skill)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -36,24 +36,24 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Physics",
 ]
 dependencies = [
-  "quantity-and-quality[fluids]==0.14.4",
-  "exergy-ledger==0.4.5",
-  "exergy-imperative==0.11.2",
-  "information-physics==0.2.3",
+  "quantity-and-quality[fluids]==0.14.5",
+  "exergy-ledger==0.4.6",
+  "exergy-imperative==0.11.3",
+  "information-physics==0.2.4",
 ]
 
 [project.optional-dependencies]
 mcp = [
-  "quantity-and-quality[mcp]==0.14.4",
-  "exergy-ledger[mcp]==0.4.5",
-  "exergy-imperative[mcp]==0.11.2",
-  "information-physics==0.2.3",
+  "quantity-and-quality[mcp]==0.14.5",
+  "exergy-ledger[mcp]==0.4.6",
+  "exergy-imperative[mcp]==0.11.3",
+  "information-physics==0.2.4",
 ]
 all = [
-  "quantity-and-quality[all]==0.14.4",
-  "exergy-ledger[parquet,excel,mcp,fluids]==0.4.5",
-  "exergy-imperative[all]==0.11.2",
-  "information-physics==0.2.3",
+  "quantity-and-quality[all]==0.14.5",
+  "exergy-ledger[parquet,excel,mcp,fluids]==0.4.6",
+  "exergy-imperative[all]==0.11.3",
+  "information-physics==0.2.4",
 ]
 dev = [
   "pytest>=8.0",
