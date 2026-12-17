@@ -18,7 +18,7 @@
   "homepage": "https://exergyfactor.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/cdimurro/exergy-lab.git",
+    "url": "git+https://github.com/cdimurro/exergy-lab.git",
     "directory": "npm"
   },
   "bugs": {
@@ -27,7 +27,7 @@
   "license": "MIT",
   "author": "Exergy Lab",
   "bin": {
-    "exergy-lab": "./bin/exergy-lab.js"
+    "exergy-lab": "bin/exergy-lab.js"
   },
   "files": [
     "bin/",

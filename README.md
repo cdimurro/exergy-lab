@@ -178,3 +178,5 @@ access. Strict success does not certify a native client or hosted Advisor.
 ## License
 
 MIT License. Copyright (c) 2026 Exergy Lab.
+
+<!-- mcp-name: io.github.cdimurro/exergy-lab -->

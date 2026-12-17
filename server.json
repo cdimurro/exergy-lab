@@ -11,11 +11,11 @@
   "version": "0.3.8",
   "packages": [
     {
-      "registryType": "pypi",
-      "registryBaseUrl": "https://pypi.org",
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "exergy-lab",
       "version": "0.3.8",
-      "runtimeHint": "uvx",
+      "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
       },
