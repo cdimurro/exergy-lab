@@ -456,7 +456,7 @@ def test_opencode_and_multi_harness_detection(
             "--python",
             UV_PYTHON,
             "--from",
-            "exergy-imperative==0.11.3",
+            "exergy-imperative==0.12.0",
             "exergy-mcp",
         ],
         "enabled": True,

@@ -22,19 +22,23 @@ from exergy_lab.vmcp_cli import FULL_BASELINE_TOKENS
 
 def test_all_builtin_profiles_load_and_reduce_context_budget():
     profiles = list_vmcp_profiles()
-    assert len(profiles) == 7
+    assert len(profiles) == 11
     assert set(VMCP_PROFILES.keys()) == {
         "router",
         "physics-core",
         "thermal-pinch",
         "circularity-esg",
         "capital-decision",
+        "datacenter-cooling",
+        "steam-cycles",
+        "hydrogen-ccs",
+        "solar-storage",
         "offline-strict",
         "full",
     }
 
     router_budget = create_vmcp_server(profile="router").context_budget()
-    assert router_budget["tool_count"] == 4
+    assert router_budget["tool_count"] == 5
     assert router_budget["estimated_tokens"] < 1_500
     assert router_budget["estimated_tokens"] < FULL_BASELINE_TOKENS * 0.10
 
@@ -61,6 +65,7 @@ def test_router_gateway_enforces_open_world_split_and_executes_tools():
         "inspect_exergy_tool_profile",
         "call_exergy_tool",
         "call_open_world_exergy_tool",
+        "run_exergy_pipeline",
     }
     assert tools["call_exergy_tool"]["annotations"]["openWorldHint"] is False
     assert tools["call_exergy_tool"]["annotations"]["readOnlyHint"] is True
@@ -271,12 +276,12 @@ def test_stdio_jsonrpc_handshake_and_cli_list_profiles(
     lines = [json.loads(line) for line in out.getvalue().decode("utf-8").splitlines()]
     assert [m["id"] for m in lines] == [1, 2, 3]
     assert lines[0]["result"]["serverInfo"]["name"] == "Exergy Lab vMCP (router)"
-    assert len(lines[2]["result"]["tools"]) == 4
+    assert len(lines[2]["result"]["tools"]) == 5
 
     assert cli_main(["vmcp", "--list-profiles", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
     assert payload["baseline_5_server_tokens"] == FULL_BASELINE_TOKENS
-    assert len(payload["profiles"]) == 7
+    assert len(payload["profiles"]) == 11
 
 
 def test_setup_and_mcp_config_support_vmcp_single_server(

@@ -8,9 +8,9 @@ import sys
 from collections.abc import Sequence
 
 from .vmcp import (
-    VMCP_PROFILES,
     create_vmcp_server,
     list_vmcp_profiles,
+    serve_vmcp_http,
     serve_vmcp_stdio,
 )
 
@@ -66,19 +66,53 @@ def _cmd_vmcp(args: argparse.Namespace) -> int:
             manifest=args.manifest,
             compact=compact,
             ledger_db_path=args.db,
+            audit_log=args.audit_log,
         )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"Could not initialize vMCP server: {exc}", file=sys.stderr)
         return 2
+    if args.transport == "http":
+        return serve_vmcp_http(
+            srv, host=args.host, port=args.port, auth_token=args.auth_token
+        )
     return serve_vmcp_stdio(srv)
 
 
 def _add_vmcp_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--profile",
-        choices=tuple(VMCP_PROFILES.keys()),
         default="router",
-        help="Built-in JTBD vMCP profile to serve (default: router).",
+        help=(
+            "Built-in JTBD vMCP profile or '+'-composed profile string "
+            "(e.g. 'router', 'thermal-pinch+capital-decision'; default: router)."
+        ),
+    )
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "http"),
+        default="stdio",
+        help="MCP transport: 'stdio' (default) or Streamable HTTP ('http').",
+    )
+    parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="Bind host for --transport http (default: 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="Bind port for --transport http (default: 8765).",
+    )
+    parser.add_argument(
+        "--auth-token",
+        default=None,
+        help="Optional Bearer token required on POST /mcp for --transport http.",
+    )
+    parser.add_argument(
+        "--audit-log",
+        default=None,
+        help="Optional path to append JSONL tool-call audit records.",
     )
     parser.add_argument(
         "--manifest",

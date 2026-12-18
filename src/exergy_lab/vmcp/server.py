@@ -5,6 +5,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import sys
+import time
 from pathlib import Path
 from typing import Any, BinaryIO
 
@@ -12,7 +13,10 @@ from ..release import __version__
 from ..router_mcp import MCP_TOOLS as ROUTER_MCP_TOOLS
 from ..router_mcp import SUPPORTED_PROTOCOLS
 from ..router_mcp import handle_message as router_handle_message
+from .audit import VmcpAuditLogger
 from .backends import DOMAIN_SERVERS, DomainBackendRegistry
+from .pipeline import RUN_PIPELINE_TOOL_SPEC, execute_pipeline
+from .preflight import preflight_validate_arguments
 from .profiles import (
     VirtualToolSpec,
     VmcpProfile,
@@ -107,10 +111,12 @@ class VmcpServer:
         *,
         compact: bool | None = None,
         ledger_db_path: str | None = None,
+        audit_log: str | Path | None = None,
     ) -> None:
         self.profile = profile
         self.compact = profile.compact_schemas if compact is None else compact
         self.backends = DomainBackendRegistry(ledger_db_path=ledger_db_path)
+        self.audit_logger = VmcpAuditLogger(audit_log) if audit_log else None
         self._exposed_tools: list[dict[str, Any]] = []
         self._dispatch: dict[str, tuple[str, str, VirtualToolSpec | None]] = {}
         self._build_catalog()
@@ -158,6 +164,14 @@ class VmcpServer:
                 tools.append(ow_spec)
                 dispatch[ow_spec["name"]] = ("__vmcp_dispatch_open_world__", "", None)
                 seen_names.add(ow_spec["name"])
+            pipe_spec = (
+                compact_tool_schema(RUN_PIPELINE_TOOL_SPEC)
+                if self.compact
+                else dict(RUN_PIPELINE_TOOL_SPEC)
+            )
+            tools.append(pipe_spec)
+            dispatch[pipe_spec["name"]] = ("__vmcp_pipeline__", "", None)
+            seen_names.add(pipe_spec["name"])
 
         by_id: dict[str, tuple[str, dict[str, Any]]] = {}
         for server_key in self._needed_servers():
@@ -255,6 +269,15 @@ class VmcpServer:
                 f"Tool '{server_key}/{tool_name}' is an offline read-only tool; "
                 "invoke it via call_exergy_tool."
             )
+        preflight_err = preflight_validate_arguments(
+            f"{server_key}/{tool_name}", spec.get("inputSchema"), call_args
+        )
+        if preflight_err is not None:
+            return {
+                "content": [{"type": "text", "text": json.dumps(preflight_err)}],
+                "structuredContent": preflight_err,
+                "isError": True,
+            }
         return self.backends.call_tool(server_key, tool_name, call_args)
 
     def _call_exposed_tool(
@@ -280,6 +303,15 @@ class VmcpServer:
             return self._call_router_dispatch(arguments, allow_open_world=False)
         if server_key == "__vmcp_dispatch_open_world__":
             return self._call_router_dispatch(arguments, allow_open_world=True)
+        if server_key == "__vmcp_pipeline__":
+            return execute_pipeline(
+                arguments,
+                dispatch_fn=lambda tool_ref, args, allow_ow: self._call_router_dispatch(
+                    {"tool": tool_ref, "arguments": args},
+                    allow_open_world=allow_ow,
+                ),
+                offline_only=self.profile.offline_only,
+            )
 
         call_args = dict(arguments or {})
         if vt is not None:
@@ -341,10 +373,27 @@ class VmcpServer:
         if method == "tools/call":
             tool_name = str(params.get("name") or "")
             arguments = params.get("arguments") or {}
+            t0 = time.perf_counter()
             try:
                 result = self._call_exposed_tool(tool_name, arguments)
             except Exception as exc:
                 result = _error_result(str(exc))
+            if self.audit_logger is not None:
+                dt_ms = (time.perf_counter() - t0) * 1000.0
+                target_info = self._dispatch.get(tool_name)
+                target = (
+                    f"{target_info[0]}/{target_info[1]}"
+                    if target_info and target_info[1]
+                    else (target_info[0] if target_info else tool_name)
+                )
+                self.audit_logger.record(
+                    profile=self.profile.name,
+                    tool=tool_name,
+                    target=target,
+                    arguments=arguments if isinstance(arguments, dict) else {},
+                    result=result,
+                    duration_ms=dt_ms,
+                )
             return {"jsonrpc": "2.0", "id": req_id, "result": result}
         return {
             "jsonrpc": "2.0",
@@ -359,9 +408,12 @@ def create_vmcp_server(
     manifest: str | Path | None = None,
     compact: bool | None = None,
     ledger_db_path: str | None = None,
+    audit_log: str | Path | None = None,
 ) -> VmcpServer:
     spec = load_vmcp_manifest(manifest) if manifest else get_vmcp_profile(profile)
-    return VmcpServer(spec, compact=compact, ledger_db_path=ledger_db_path)
+    return VmcpServer(
+        spec, compact=compact, ledger_db_path=ledger_db_path, audit_log=audit_log
+    )
 
 
 def serve_vmcp_stdio(

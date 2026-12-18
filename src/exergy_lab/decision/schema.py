@@ -66,14 +66,15 @@ ABSTENTION_GUIDANCE: dict[str, dict[str, str]] = {
     "abstain_unsupported_state_pair": {
         "decision": "use_with_caution",
         "reason": (
-            "Task asks for canonical phase-region naming or (P,s)/(h,s)/(P,h) state inversions. "
-            "quantity-and-quality/calculate_stream only takes flat (T,P), (T,Q), or (P,Q) inputs "
-            "and returns enthalpy/entropy in metadata without a phase-region string."
+            "Task asks for (P,s)/(h,s)/(P,h) state inversions or phase-region classification. "
+            "In quantity-and-quality>=0.15.0, calculate_stream natively supports any 2-of-6 "
+            "CoolProp state pairs (temperature_c, pressure_pa, vapor_quality, enthalpy_kj_kg, "
+            "entropy_kj_kg_k, density_kg_m3), isentropic component_type outlets, and mixtures."
         ),
         "action": (
-            "For known (T,P)/(T,Q)/(P,Q) states, call calculate_stream directly with flat fields (mass=1.0 kg). "
-            "For a single isenthalpic (P,h) throttling or isentropic (P,s) exit, use 2-3 secant (T_guess, P2) calls "
-            "with local script interpolation instead of a 25-call blind bisection loop; for multi-stage cycles use optimize_system_design."
+            "Call calculate_stream directly with any valid 2-of-6 CoolProp inputs (e.g. pressure_pa + "
+            "enthalpy_kj_kg or pressure_pa + entropy_kj_kg_k), or supply outlet_pressure_pa + "
+            "component_type + isentropic_efficiency for turbines/compressors/pumps/valves."
         ),
     },
     "abstain_out_of_scope": {

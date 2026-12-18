@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 from typing import Any
+
+from ._schema_cache import load_cached_schemas, save_cached_schemas
 
 DOMAIN_SERVERS: tuple[str, ...] = (
     "quantity-and-quality",
@@ -107,7 +110,10 @@ class DomainBackendRegistry:
         elif server_key == "exergy-ledger":
             from exergy_ledger.mcp_server import create_mcp_server
 
-            inst = create_mcp_server(db_path=self._ledger_db_path)
+            kwargs: dict[str, Any] = {"db_path": self._ledger_db_path}
+            if "use_sdk" in inspect.signature(create_mcp_server).parameters:
+                kwargs["use_sdk"] = False
+            inst = create_mcp_server(**kwargs)
         elif server_key == "exergy-imperative":
             from exergy_imperative.mcp_server import create_mcp_server
 
@@ -133,6 +139,11 @@ class DomainBackendRegistry:
         """Return normalized tool definitions for one domain MCP server."""
         if server_key in self._tool_cache:
             return self._tool_cache[server_key]
+
+        cached = load_cached_schemas(server_key)
+        if cached is not None:
+            self._tool_cache[server_key] = cached
+            return cached
 
         inst = self._get_instance(server_key)
         raw_tools: list[dict[str, Any]]
@@ -163,6 +174,7 @@ class DomainBackendRegistry:
             normalized.append(item)
 
         self._tool_cache[server_key] = normalized
+        save_cached_schemas(server_key, normalized)
         return normalized
 
     def list_all_tools(self) -> list[tuple[str, dict[str, Any]]]:

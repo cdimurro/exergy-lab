@@ -275,7 +275,7 @@ def test_verified_example_args_schema_metadata_and_abstention_guidance():
         "Determine the phase of water at 558.0 C and 2600.0 kPa. Report only phase_name."
     )
     assert phase["abstention"]["mode"] == "abstain_unsupported_state_pair"
-    assert "secant" in phase["abstention"]["recommended_action"].lower()
+    assert "2-of-6" in phase["abstention"]["recommended_action"].lower()
 
     cs_prof = lookup_tool_profiles("quantity-and-quality/calculate_stream")[0]
     assert "example_args" in cs_prof

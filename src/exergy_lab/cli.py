@@ -19,7 +19,7 @@ from . import (
     installed_versions,
 )
 from .decision_cli import register_decision_subcommands
-from .doctor import EXIT_CODES, diagnose
+from .doctor import EXIT_CODES, diagnose, diagnose_vmcp
 from .release import release_manifest
 from .setup_cli import (
     _cmd_download_db,
@@ -27,7 +27,7 @@ from .setup_cli import (
     _cmd_setup,
     _cmd_skill,
 )
-from .vmcp.profiles import VMCP_PROFILES
+from .vmcp.profiles import VMCP_PROFILES  # noqa: F401
 from .vmcp_cli import register_vmcp_subcommand
 
 DEMO_PROMPT = """\
@@ -95,6 +95,17 @@ def _cmd_manifest(_args: argparse.Namespace) -> int:
 
 
 def _cmd_doctor(args: argparse.Namespace) -> int:
+    if args.vmcp is not None:
+        payload = diagnose_vmcp(profile=args.vmcp)
+        if args.json:
+            print(json.dumps(payload, indent=2))
+        else:
+            print(
+                f"Exergy Lab Doctor (vMCP {payload['profile']}): {payload['status']} "
+                f"({payload.get('tool_count', 0)} tools, init {payload.get('init_ms', 0)} ms, "
+                f"probe={payload.get('probe', payload.get('error', 'n/a'))})"
+            )
+        return EXIT_CODES[payload["status"]]
     payload = diagnose(
         strict=args.strict, requested_mode=args.mode, timeout=args.timeout
     )
@@ -133,6 +144,27 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
         if payload["status"] == "unchecked":
             print("  Run 'exergy-lab doctor --strict' to check runtime readiness.")
     return EXIT_CODES[payload["status"]]
+
+
+def _cmd_bench(args: argparse.Namespace) -> int:
+    from .bench import run_benchmark
+
+    payload = run_benchmark()
+    if args.json:
+        print(json.dumps(payload, indent=2))
+        return 0 if payload["ok"] else 1
+    print(
+        f"Exergy Lab {payload['exergy_lab_version']} Benchmark "
+        f"(router mean: {payload['router_mean_ms']} ms, "
+        f"2-step pipeline: {payload['pipeline_2step_ms']} ms):"
+    )
+    for row in payload["profiles"]:
+        print(
+            f"  {row['profile']:<20} | {row['tool_count']:2d} tools | "
+            f"~{row['estimated_tokens']:5,} tok (-{row['savings_vs_5_server_pct']:4.1f}%) | "
+            f"init {row['init_ms']:6.2f} ms"
+        )
+    return 0 if payload["ok"] else 1
 
 
 def _cmd_demo_prompt(_args: argparse.Namespace) -> int:
@@ -179,6 +211,13 @@ def build_parser() -> argparse.ArgumentParser:
         type=_probe_timeout,
         default=30,
         help="Seconds per server (1-120; default: 30).",
+    )
+    doc.add_argument(
+        "--vmcp",
+        nargs="?",
+        const="router",
+        default=None,
+        help="Probe single-process vMCP init latency, tool count, and pipeline smoke test.",
     )
     doc.set_defaults(func=_cmd_doctor)
 
@@ -237,10 +276,9 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="?",
         const="router",
         default=None,
-        choices=tuple(VMCP_PROFILES.keys()),
         help=(
             "Configure a single-process Virtual MCP server instead of 5 servers "
-            "(default profile when flag is passed without value: router)."
+            "(supports built-in or '+'-composed profiles; default: router)."
         ),
     )
     st.add_argument(
@@ -297,10 +335,9 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="?",
         const="router",
         default=None,
-        choices=tuple(VMCP_PROFILES.keys()),
         help=(
             "Emit a single-server Virtual MCP config instead of 5 servers "
-            "(default profile when flag is passed without value: router)."
+            "(supports built-in or '+'-composed profiles; default: router)."
         ),
     )
     mc.add_argument(
@@ -320,6 +357,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Print a copy-pasteable prompt chaining all 4 Exergy Lab MCP servers.",
     )
     dp.set_defaults(func=_cmd_demo_prompt)
+
+    bn = sub.add_parser(
+        "bench",
+        help="Measure live router inference latency, vMCP profile init/tokens, and pipeline speed.",
+    )
+    bn.add_argument("--json", action="store_true", help="Emit JSON output.")
+    bn.set_defaults(func=_cmd_bench)
 
     register_decision_subcommands(sub)
     register_vmcp_subcommand(sub)

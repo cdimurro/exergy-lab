@@ -281,3 +281,63 @@ def diagnose(*, strict: bool, requested_mode: str, timeout: float) -> dict:
         "ledger_db": ledger,
         "packages": packages,
     }
+
+
+def diagnose_vmcp(
+    *, profile: str = "router", ledger_db_path: str | None = None
+) -> dict:
+    """Validate single-process vMCP v2.0 init latency, schema integrity, and tool dispatch."""
+    from .vmcp import create_vmcp_server
+
+    started = time.perf_counter()
+    try:
+        srv = create_vmcp_server(profile=profile, ledger_db_path=ledger_db_path)
+    except Exception as exc:
+        return {
+            "ok": False,
+            "ready": False,
+            "status": "broken",
+            "profile": profile,
+            "error": str(exc),
+        }
+    init_ms = round((time.perf_counter() - started) * 1000.0, 2)
+    budget = srv.context_budget()
+    probe_ok = True
+    probe_detail = "catalog_only"
+    if srv.profile.active_router_dispatch:
+        resp = srv.handle_message(
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "run_exergy_pipeline",
+                    "arguments": {
+                        "steps": [
+                            {
+                                "id": "th",
+                                "tool": "quantity-and-quality/thermal_exergy",
+                                "arguments": {
+                                    "quantity": 100.0,
+                                    "source_c": 150.0,
+                                    "sink_c": 20.0,
+                                },
+                            }
+                        ]
+                    },
+                },
+            }
+        )
+        probe_ok = bool(resp and not resp.get("result", {}).get("isError", True))
+        probe_detail = "pipeline_smoke_passed" if probe_ok else "pipeline_smoke_failed"
+    return {
+        "ok": probe_ok,
+        "ready": probe_ok,
+        "status": "ready" if probe_ok else "broken",
+        "exergy_lab": __version__,
+        "profile": srv.profile.name,
+        "init_ms": init_ms,
+        "tool_count": budget["tool_count"],
+        "estimated_tokens": budget["estimated_tokens"],
+        "probe": probe_detail,
+    }

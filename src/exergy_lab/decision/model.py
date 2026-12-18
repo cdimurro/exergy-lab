@@ -19,7 +19,7 @@ from .schema import (
     WORKFLOW_MODES,
 )
 
-MODEL_VERSION = "1.1.0"
+MODEL_VERSION = "2.0.0"
 _MODEL_PATH = Path(__file__).resolve().parents[1] / "data" / "decision_model.npz"
 _CHAIN_LAYER_ORDER = {3: 0, 2: 1, 4: 2, 5: 3}
 

@@ -9,10 +9,10 @@ const { exergyLabPythonVersion } = require("../package.json");
 const wheelhouse = path.resolve(__dirname, "../wheels");
 const packages = {
   "exergy-lab": [exergyLabPythonVersion, "exergy-lab"],
-  "quantity-and-quality": ["0.14.5", "quantity-quality-mcp"],
-  "exergy-ledger": ["0.4.6", "exergy-ledger-mcp"],
-  "exergy-imperative": ["0.11.3", "exergy-mcp"],
-  "information-physics": ["0.2.4", "information-physics-mcp"],
+  "quantity-and-quality": ["0.15.0", "quantity-quality-mcp"],
+  "exergy-ledger": ["0.5.0", "exergy-ledger-mcp"],
+  "exergy-imperative": ["0.12.0", "exergy-mcp"],
+  "information-physics": ["0.3.0", "information-physics-mcp"],
 };
 const probeCode = [
   "import sys, importlib.metadata as m, json",

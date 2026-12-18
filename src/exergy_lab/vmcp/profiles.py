@@ -110,12 +110,12 @@ def apply_virtual_tool_spec(
 VMCP_PROFILES: dict[str, VmcpProfile] = {
     "router": VmcpProfile(
         name="router",
-        summary="Active 4-tool gateway (~95% fewer tokens) routing and invoking all 60 tools.",
+        summary="Active 5-tool gateway (~93% fewer tokens) routing, invoking, and pipelining all 60 tools.",
         instructions=(
-            "Exergy Lab Virtual MCP Router Gateway. Call recommend_exergy_tools first to "
-            "rank the right tools and get verified example_args, inspect_exergy_tool_profile "
-            "for exact schema details, then call_exergy_tool (offline deterministic tools) "
-            "or call_open_world_exergy_tool (live scientific API / cache tools) to execute."
+            "Exergy Lab Virtual MCP Router Gateway v2. Call recommend_exergy_tools first to "
+            "rank tools and get verified example_args, inspect_exergy_tool_profile for schemas, "
+            "then call_exergy_tool (offline), call_open_world_exergy_tool (live APIs), or "
+            "run_exergy_pipeline to chain multiple cross-layer steps in one call via $steps/$prev."
         ),
         include_router_tools=True,
         active_router_dispatch=True,
@@ -228,6 +228,92 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
         offline_only=True,
         compact_schemas=True,
     ),
+    "datacenter-cooling": VmcpProfile(
+        name="datacenter-cooling",
+        summary="8 AI data-center liquid cooling, psychrometrics, thermal stack & decision tools.",
+        instructions=(
+            "Exergy Lab Data Center & HVAC Cooling vMCP (canonical T0 = 20.0 C). Use "
+            "calculate_stream for humid_air HAPropsSI psychrometrics and coolant states, "
+            "optimize_system_design with datacenter_liquid_cooling or hvac_psychrometric_ahu, "
+            "optimize_material_design (mode='thermal_stack') for chip-to-coolant interfaces, "
+            "and evaluate_decision_policy for PUE/heat-reuse capex decisions."
+        ),
+        passthrough=(
+            "quantity-and-quality/calculate_stream",
+            "quantity-and-quality/cooling_exergy",
+            "quantity-and-quality/thermal_exergy",
+            "quantity-and-quality/assess_exergy_match",
+            "exergy-imperative/optimize_system_design",
+            "exergy-imperative/optimize_thermal_pinch",
+            "exergy-imperative/optimize_material_design",
+            "information-physics/evaluate_decision_policy",
+        ),
+        compact_schemas=True,
+    ),
+    "steam-cycles": VmcpProfile(
+        name="steam-cycles",
+        summary="7 real-fluid CoolProp (P,h)/(P,s)/(h,s) steam/power cycle & pinch tools.",
+        instructions=(
+            "Exergy Lab Steam & Power Cycles vMCP. Use calculate_stream with native 2-of-6 "
+            "CoolProp state pairs ((P,h), (P,s), (h,s), (T,s)) and isentropic component_type "
+            "(turbine/compressor/pump/valve), plus optimize_system_design (including "
+            "mode='combustion') and optimize_thermal_pinch (piecewise/phase-change + HEN)."
+        ),
+        passthrough=(
+            "quantity-and-quality/calculate_stream",
+            "quantity-and-quality/thermal_exergy",
+            "quantity-and-quality/assess_exergy_match",
+            "quantity-and-quality/thermal_cascade_match",
+            "exergy-imperative/optimize_system_design",
+            "exergy-imperative/optimize_thermal_pinch",
+            "exergy-imperative/analyze_system",
+        ),
+        offline_only=True,
+        compact_schemas=True,
+    ),
+    "hydrogen-ccs": VmcpProfile(
+        name="hydrogen-ccs",
+        summary="7 hydrogen, DAC/CCS, syn/biofuel, gas-mixture & separation work tools.",
+        instructions=(
+            "Exergy Lab Hydrogen, CCS & Synthetic Fuels vMCP. Use calculate_stream with "
+            "mixture_components and isentropic compression/liquefaction, minimum_separation_work "
+            "(multi-component/wt%), optimize_system_design (hydrogen_compression_liquefaction, "
+            "direct_air_capture_ccs, power_to_methane_sabatier, saf_alcohol_to_jet), and "
+            "evaluate_decision_policy / evaluate_project_economics."
+        ),
+        passthrough=(
+            "quantity-and-quality/calculate_stream",
+            "quantity-and-quality/minimum_separation_work",
+            "exergy-imperative/optimize_system_design",
+            "exergy-imperative/screen_material_circularity_tool",
+            "exergy-imperative/evaluate_project_economics",
+            "information-physics/evaluate_decision_policy",
+            "information-physics/allocate_decision_portfolio",
+        ),
+        compact_schemas=True,
+    ),
+    "solar-storage": VmcpProfile(
+        name="solar-storage",
+        summary="8 Solar PV/PVT, BESS/Carnot/thermal storage, seasonal T0 & phased capex tools.",
+        instructions=(
+            "Exergy Lab Solar PV & Energy Storage vMCP. Use optimize_system_design "
+            "(solar_pv_system, grid_energy_storage, carnot_battery_ptes), exergy-ledger "
+            "screen_thermal_storage & recompute_t0_preview (with seasonal climate_profile), "
+            "and allocate_decision_portfolio (with multi-period phased MCKP budgets)."
+        ),
+        passthrough=(
+            "quantity-and-quality/calculate_stream",
+            "quantity-and-quality/thermal_exergy",
+            "quantity-and-quality/account_energy",
+            "exergy-ledger/screen_thermal_storage",
+            "exergy-ledger/recompute_t0_preview",
+            "exergy-imperative/optimize_system_design",
+            "exergy-imperative/evaluate_project_economics",
+            "information-physics/allocate_decision_portfolio",
+        ),
+        offline_only=True,
+        compact_schemas=True,
+    ),
     "full": VmcpProfile(
         name="full",
         summary="All 62 Exergy Lab tools in 1 single process with compacted schemas.",
@@ -247,11 +333,57 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
 }
 
 
+def compose_vmcp_profiles(names: list[str]) -> VmcpProfile:
+    """Merge 2+ named vMCP profiles into one deduplicated composable profile."""
+    parts = [VMCP_PROFILES[n] for n in names]
+    passthrough: list[str] = []
+    exclude: list[str] = []
+    vtools: list[VirtualToolSpec] = []
+    seen_vt: set[str] = set()
+    for p in parts:
+        for pat in p.passthrough:
+            if pat not in passthrough:
+                passthrough.append(pat)
+        for ex in p.exclude:
+            if ex not in exclude:
+                exclude.append(ex)
+        for vt in p.virtual_tools:
+            if vt.name not in seen_vt:
+                seen_vt.add(vt.name)
+                vtools.append(vt)
+    merged_name = "+".join(p.name for p in parts)
+    return VmcpProfile(
+        name=merged_name,
+        summary=f"Composed profile ({merged_name}): "
+        + "; ".join(p.summary for p in parts),
+        instructions=" ".join(p.instructions for p in parts if p.instructions),
+        passthrough=tuple(passthrough),
+        exclude=tuple(exclude),
+        virtual_tools=tuple(vtools),
+        include_router_tools=any(p.include_router_tools for p in parts),
+        active_router_dispatch=any(p.active_router_dispatch for p in parts),
+        offline_only=all(p.offline_only for p in parts),
+        compact_schemas=all(p.compact_schemas for p in parts),
+    )
+
+
 def get_vmcp_profile(name: str) -> VmcpProfile:
-    if name not in VMCP_PROFILES:
+    raw = name.strip()
+    if "+" in raw:
+        parts = [p.strip() for p in raw.split("+") if p.strip()]
+        if len(parts) < 2:
+            raise ValueError(f"Invalid composed vMCP profile {name!r}.")
+        for p in parts:
+            if p not in VMCP_PROFILES:
+                valid = ", ".join(sorted(VMCP_PROFILES))
+                raise ValueError(
+                    f"Unknown vMCP profile {p!r} in {name!r}; expected one of: {valid}."
+                )
+        return compose_vmcp_profiles(parts)
+    if raw not in VMCP_PROFILES:
         valid = ", ".join(sorted(VMCP_PROFILES))
         raise ValueError(f"Unknown vMCP profile {name!r}; expected one of: {valid}.")
-    return VMCP_PROFILES[name]
+    return VMCP_PROFILES[raw]
 
 
 def list_vmcp_profiles() -> tuple[VmcpProfile, ...]:
