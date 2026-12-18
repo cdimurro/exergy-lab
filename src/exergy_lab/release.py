@@ -13,7 +13,7 @@ LEDGER_RECORDS = 20_113
 LEDGER_SPEC = "0.2"
 
 
-__version__ = "0.3.8"
+__version__ = "0.3.9"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -165,8 +165,15 @@ def uvx_args(layer: StackLayer) -> list[str]:
     return ["--python", UV_PYTHON, "--from", layer.requirement, layer.mcp_command]
 
 
+def uvx_vmcp_args(*, profile: str = "router", manifest: str | None = None) -> list[str]:
+    umbrella = f"exergy-lab=={__version__}"
+    tail = ["--manifest", manifest] if manifest else ["--profile", profile]
+    return ["--python", UV_PYTHON, "--from", umbrella, "exergy-lab-vmcp", *tail]
+
+
 def release_manifest() -> dict[str, Any]:
     from .setup import SUPPORTED_CLIENTS
+    from .vmcp.profiles import VMCP_PROFILES
 
     umbrella = f"exergy-lab=={__version__}"
     return {
@@ -178,12 +185,19 @@ def release_manifest() -> dict[str, Any]:
         "mcp_tool_count": TOTAL_MCP_TOOLS,
         "layers": [layer.to_dict() for layer in STACK_LAYERS],
         "router_layer": ROUTER_LAYER.to_dict(),
+        "vmcp_profiles": list(VMCP_PROFILES.keys()),
         "supported_config_adapters": list(SUPPORTED_CLIENTS),
         "uv_tool_install": ["uv", "tool", "install", "--python", UV_PYTHON, umbrella],
         "uvx_setup": ["uvx", "--python", UV_PYTHON, umbrella, "setup"],
         "uvx_servers": {
             layer.mcp_server_key: {"command": "uvx", "args": uvx_args(layer)}
             for layer in MCP_LAYERS
+        },
+        "uvx_vmcp_router": {
+            "exergy-lab-vmcp": {
+                "command": "uvx",
+                "args": uvx_vmcp_args(profile="router"),
+            }
         },
         "ledger_data": {
             "release": LEDGER_RELEASE,

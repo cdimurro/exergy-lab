@@ -50,13 +50,19 @@ def _all_local_mcp_commands_available() -> bool:
     )
 
 
-def resolve_mode(mode: str = "auto") -> str:
-    """Choose 'local' when all 4 console scripts are installed, else 'uvx'."""
+def resolve_mode(mode: str = "auto", *, vmcp: bool = False) -> str:
+    """Choose 'local' when required console scripts are installed, else 'uvx'."""
     if mode in {"uvx", "local"}:
         return mode
     if mode != "auto":
         raise ValueError(
             f"Unsupported mode {mode!r}; expected 'auto', 'uvx', or 'local'."
+        )
+    if vmcp:
+        return (
+            "local"
+            if resolve_local_mcp_executable("exergy-lab-vmcp") is not None
+            else "uvx"
         )
     return "local" if _all_local_mcp_commands_available() else "uvx"
 
@@ -242,9 +248,12 @@ def setup_agents(
     project_dir: Path | None = None,
     install_skills: bool = True,
     dry_run: bool = False,
+    vmcp_profile: str | None = None,
+    vmcp_manifest: str | None = None,
 ) -> dict[str, Any]:
-    """Configure MCP servers (60 tools) and Agent Skills in one call."""
-    resolved_mode = resolve_mode(mode)
+    """Configure MCP servers (or single-process vMCP) and Agent Skills in one call."""
+    use_vmcp = vmcp_profile is not None or vmcp_manifest is not None
+    resolved_mode = resolve_mode(mode, vmcp=use_vmcp)
     if clients is None or clients == ["auto"]:
         chosen = detect_installed_clients(home=home, project_dir=project_dir)
         fallback_used = False
@@ -261,7 +270,12 @@ def setup_agents(
     configured: list[dict[str, Any]] = []
     launch_error = None
     try:
-        resolve_server_commands(resolved_mode, home=home)
+        resolve_server_commands(
+            resolved_mode,
+            home=home,
+            vmcp_profile=vmcp_profile,
+            vmcp_manifest=vmcp_manifest,
+        )
     except ValueError as exc:
         launch_error = str(exc)
     for client in chosen:
@@ -275,6 +289,8 @@ def setup_agents(
                 mode=resolved_mode,
                 home=home,
                 dry_run=dry_run,
+                vmcp_profile=vmcp_profile,
+                vmcp_manifest=vmcp_manifest,
             )
         except (OSError, ValueError, RecursionError) as exc:
             entry = {"path": str(path), "error": str(exc), "servers_written": []}
@@ -289,7 +305,7 @@ def setup_agents(
     other_harnesses = (
         [] if project_dir is not None else detect_skill_only_harnesses(home=home)
     )
-    return {
+    payload: dict[str, Any] = {
         "ok": not launch_error
         and not any(
             entry.get("error") or entry.get("conflicts") for entry in configured
@@ -303,3 +319,9 @@ def setup_agents(
         "skills": skills,
         "detected_other_harnesses": other_harnesses,
     }
+    if use_vmcp:
+        payload["vmcp_profile"] = vmcp_profile or "custom-manifest"
+        payload["vmcp_manifest"] = (
+            str(Path(vmcp_manifest).resolve()) if vmcp_manifest else None
+        )
+    return payload

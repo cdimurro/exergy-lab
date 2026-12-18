@@ -84,6 +84,8 @@ def _cmd_setup(args: argparse.Namespace) -> int:
         project_dir=project_dir,
         install_skills=not args.skip_skills,
         dry_run=args.dry_run,
+        vmcp_profile=getattr(args, "vmcp", None),
+        vmcp_manifest=getattr(args, "vmcp_manifest", None),
     )
     if ledger_db is not None:
         result["ledger_db"] = ledger_db
@@ -92,8 +94,9 @@ def _cmd_setup(args: argparse.Namespace) -> int:
         return 0 if result["ok"] else 1
 
     prefix = "[DRY RUN] " if result["dry_run"] else ""
+    vmcp_note = f", vmcp={result['vmcp_profile']}" if result.get("vmcp_profile") else ""
     print(
-        f"{prefix}Exergy Lab Setup (mode={result['mode']}, "
+        f"{prefix}Exergy Lab Setup (mode={result['mode']}{vmcp_note}, "
         f"{result['total_mcp_tools']} MCP tools)"
     )
     if result["launch_error"]:
@@ -153,16 +156,25 @@ def _cmd_skill(args: argparse.Namespace) -> int:
 
 
 def _cmd_mcp_config(args: argparse.Namespace) -> int:
+    vmcp_profile = getattr(args, "vmcp", None)
+    vmcp_manifest = getattr(args, "vmcp_manifest", None)
     try:
         if args.format == "codex":
             from .adapters import render_codex_toml_blocks
 
             rendered = render_codex_toml_blocks(
-                mode=args.mode, resolve_paths=not args.portable
+                mode=args.mode,
+                resolve_paths=not args.portable,
+                vmcp_profile=vmcp_profile,
+                vmcp_manifest=vmcp_manifest,
             )
         else:
             cfg = build_mcp_config(
-                mode=args.mode, client=args.format, resolve_paths=not args.portable
+                mode=args.mode,
+                client=args.format,
+                resolve_paths=not args.portable,
+                vmcp_profile=vmcp_profile,
+                vmcp_manifest=vmcp_manifest,
             )
             rendered = json.dumps(cfg, indent=2) + "\n"
         if args.write:

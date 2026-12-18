@@ -17,7 +17,7 @@ from ._config_edit import (
     has_transport_conflict,
     is_cache_path,
 )
-from .release import uvx_args
+from .release import uvx_args, uvx_vmcp_args
 
 _cache_path = is_cache_path  # internal alias kept for the resolver call sites
 
@@ -73,8 +73,10 @@ def resolve_server_commands(
     *,
     home: Path | None = None,
     resolve_paths: bool = True,
+    vmcp_profile: str | None = None,
+    vmcp_manifest: str | None = None,
 ) -> dict[str, tuple[str, list[str]]]:
-    """Return `{server_key: (command, args)}` for the release manifest."""
+    """Return `{server_key: (command, args)}` for the release manifest or vMCP."""
     if mode not in {"uvx", "local"}:
         raise ValueError(f"Unsupported mode {mode!r}; expected 'uvx' or 'local'.")
     uvx = (
@@ -84,6 +86,38 @@ def resolve_server_commands(
         raise ValueError(
             "Cannot locate a durable uvx executable. Install uv and rerun with uvx on PATH."
         )
+
+    if vmcp_profile is not None or vmcp_manifest is not None:
+        manifest_arg = (
+            str(Path(vmcp_manifest).resolve()) if vmcp_manifest is not None else None
+        )
+        profile_arg = vmcp_profile or "router"
+        if manifest_arg is None:
+            from .vmcp.profiles import get_vmcp_profile
+
+            get_vmcp_profile(profile_arg)
+        if mode == "uvx":
+            return {
+                "exergy-lab-vmcp": (
+                    uvx,
+                    uvx_vmcp_args(profile=profile_arg, manifest=manifest_arg),
+                )
+            }
+        cmd = (
+            resolve_local_mcp_executable("exergy-lab-vmcp")
+            if resolve_paths
+            else "exergy-lab-vmcp"
+        )
+        if not cmd:
+            raise ValueError(
+                "Missing persistent exergy-lab-vmcp beside this interpreter. "
+                "Install exergy-lab persistently or use --mode uvx."
+            )
+        tail = (
+            ["--manifest", manifest_arg] if manifest_arg else ["--profile", profile_arg]
+        )
+        return {"exergy-lab-vmcp": (cmd, tail)}
+
     result = {}
     for layer in MCP_LAYERS:
         assert layer.mcp_server_key and layer.mcp_command
@@ -116,11 +150,22 @@ def _codex_blocks(commands: dict[str, tuple[str, list[str]]]) -> str:
 
 
 def render_codex_toml_blocks(
-    mode: str = "uvx", *, home: Path | None = None, resolve_paths: bool = False
+    mode: str = "uvx",
+    *,
+    home: Path | None = None,
+    resolve_paths: bool = False,
+    vmcp_profile: str | None = None,
+    vmcp_manifest: str | None = None,
 ) -> str:
     """Render `[mcp_servers."<key>"]` TOML blocks for Codex CLI."""
     return _codex_blocks(
-        resolve_server_commands(mode, home=home, resolve_paths=resolve_paths)
+        resolve_server_commands(
+            mode,
+            home=home,
+            resolve_paths=resolve_paths,
+            vmcp_profile=vmcp_profile,
+            vmcp_manifest=vmcp_manifest,
+        )
     )
 
 
@@ -168,6 +213,8 @@ def merge_mcp_config_file(
     mode: str,
     home: Path | None = None,
     dry_run: bool = False,
+    vmcp_profile: str | None = None,
+    vmcp_manifest: str | None = None,
 ) -> dict[str, Any]:
     """Edit only launcher values in recognized entries; leave other entries intact."""
     if config_format not in {*_ROOT_KEYS, "codex"}:
@@ -177,13 +224,23 @@ def merge_mcp_config_file(
         raise ValueError("Config is a symlink; merge the resolved target manually.")
     original = target_path.read_bytes() if existed else None
     raw = original.decode("utf-8-sig") if original is not None else ""
-    commands = resolve_server_commands(mode, home=home)
+    commands = resolve_server_commands(
+        mode,
+        home=home,
+        vmcp_profile=vmcp_profile,
+        vmcp_manifest=vmcp_manifest,
+    )
     if config_format == "codex":
         root = "mcp_servers"
         rendered, changed, conflicts, total = _merge_codex(raw, commands)
     else:
         root = _ROOT_KEYS[config_format]
-        incoming = build_mcp_config(client=config_format, mode=mode)[root]
+        incoming = build_mcp_config(
+            client=config_format,
+            mode=mode,
+            vmcp_profile=vmcp_profile,
+            vmcp_manifest=vmcp_manifest,
+        )[root]
         for key, (cmd, args) in commands.items():
             if config_format == "opencode":
                 incoming[key]["command"] = [cmd, *args]

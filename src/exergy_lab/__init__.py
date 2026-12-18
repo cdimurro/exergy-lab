@@ -33,9 +33,14 @@ def installed_versions() -> dict[str, str | None]:
 
 
 def build_mcp_config(
-    *, mode: str = "uvx", client: str = "claude", resolve_paths: bool = False
+    *,
+    mode: str = "uvx",
+    client: str = "claude",
+    resolve_paths: bool = False,
+    vmcp_profile: str | None = None,
+    vmcp_manifest: str | None = None,
 ) -> dict[str, Any]:
-    """Build a ready-to-paste MCP configuration for all 4 Exergy Lab servers."""
+    """Build a ready-to-paste MCP configuration for Exergy Lab servers or vMCP."""
     if mode not in {"uvx", "local"}:
         raise ValueError(f"Unsupported mode {mode!r}; expected 'uvx' or 'local'.")
     if client not in {"claude", "cursor", "vscode", "opencode", "raw"}:
@@ -48,7 +53,10 @@ def build_mcp_config(
 
     servers: dict[str, dict[str, Any]] = {}
     for key, (cmd, args) in resolve_server_commands(
-        mode, resolve_paths=resolve_paths
+        mode,
+        resolve_paths=resolve_paths,
+        vmcp_profile=vmcp_profile,
+        vmcp_manifest=vmcp_manifest,
     ).items():
         if client == "opencode":
             entry: dict[str, Any] = {

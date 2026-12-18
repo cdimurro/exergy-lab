@@ -152,11 +152,39 @@ def _is_own_requirement(spec: Any, layer: Any) -> bool:
     return bool(name) and name.group(0).lower() == layer.pypi.lower()
 
 
+def _is_vmcp_tail(args: list[Any]) -> bool:
+    return not args or (
+        len(args) == 2
+        and args[0] in {"--profile", "--manifest"}
+        and isinstance(args[1], str)
+    )
+
+
 def _known_launch(key: str, old_command: Any, old_args: Any) -> bool:
-    layer = next(layer for layer in MCP_LAYERS if layer.mcp_server_key == key)
     if not isinstance(old_command, str) or not isinstance(old_args, list):
         return False
     name = _basename(old_command)
+    if key == "exergy-lab-vmcp":
+        if name == "exergy-lab-vmcp":
+            return _is_vmcp_tail(old_args) or is_cache_path(old_command)
+        if name != "uvx":
+            return False
+        args = (
+            old_args[2:]
+            if len(old_args) >= 5 and old_args[0] == "--python"
+            else old_args
+        )
+        return (
+            len(args) >= 3
+            and args[0] == "--from"
+            and isinstance(args[1], str)
+            and bool(re.match(r"exergy-lab\b", args[1].strip(), re.IGNORECASE))
+            and args[2] == "exergy-lab-vmcp"
+            and _is_vmcp_tail(args[3:])
+        )
+    layer = next((layer for layer in MCP_LAYERS if layer.mcp_server_key == key), None)
+    if layer is None:
+        return False
     if name == layer.mcp_command:
         # Our console script: no arguments, or a location that cannot outlive a cache.
         return not old_args or is_cache_path(old_command)

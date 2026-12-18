@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "exergy-lab"
-version = "0.3.8"
+version = "0.3.9"
 description = "Installer, MCP configurator, and unified CLI for the open-source Exergy Lab stack (60 MCP tools + bundled Agent Skill)."
 readme = "README.md"
 requires-python = ">=3.11"
@@ -65,6 +65,7 @@ dev = [
 [project.scripts]
 exergy-lab = "exergy_lab.cli:main"
 exergy-lab-router = "exergy_lab.router_mcp:main"
+exergy-lab-vmcp = "exergy_lab.vmcp_cli:main"
 
 [project.urls]
 Homepage = "https://exergyfactor.com"

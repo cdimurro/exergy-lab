@@ -27,6 +27,8 @@ from .setup_cli import (
     _cmd_setup,
     _cmd_skill,
 )
+from .vmcp.profiles import VMCP_PROFILES
+from .vmcp_cli import register_vmcp_subcommand
 
 DEMO_PROMPT = """\
 Use all four Exergy Lab MCP servers together on this industrial capital decision:
@@ -231,6 +233,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Skip pre-warming the Exergy Ledger SQLite cache during setup (offline mode).",
     )
     st.add_argument(
+        "--vmcp",
+        nargs="?",
+        const="router",
+        default=None,
+        choices=tuple(VMCP_PROFILES.keys()),
+        help=(
+            "Configure a single-process Virtual MCP server instead of 5 servers "
+            "(default profile when flag is passed without value: router)."
+        ),
+    )
+    st.add_argument(
+        "--vmcp-manifest",
+        default=None,
+        help="Configure a single-process vMCP server using a custom JSON manifest file.",
+    )
+    st.add_argument(
         "--dry-run",
         action="store_true",
         help="Preview target paths without modifying any files.",
@@ -275,6 +293,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="Emit PATH-relative command names for templates.",
     )
     mc.add_argument(
+        "--vmcp",
+        nargs="?",
+        const="router",
+        default=None,
+        choices=tuple(VMCP_PROFILES.keys()),
+        help=(
+            "Emit a single-server Virtual MCP config instead of 5 servers "
+            "(default profile when flag is passed without value: router)."
+        ),
+    )
+    mc.add_argument(
+        "--vmcp-manifest",
+        default=None,
+        help="Emit a single-server vMCP config pointing to a custom JSON manifest.",
+    )
+    mc.add_argument(
         "--write",
         default=None,
         help="Write a new config file instead of stdout; never overwrite.",
@@ -288,6 +322,7 @@ def build_parser() -> argparse.ArgumentParser:
     dp.set_defaults(func=_cmd_demo_prompt)
 
     register_decision_subcommands(sub)
+    register_vmcp_subcommand(sub)
 
     return parser
 

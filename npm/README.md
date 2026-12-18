@@ -14,11 +14,15 @@ and decision MCP tools plus the bundled Agent Skill.
 ## Quick Start
 
 ```bash
-# Check the bundled Python 3.11 + 0.3.8 runtime versions
+# Check the bundled Python 3.11 + 0.3.9 runtime versions
 npx -y exergy-lab version
 
 # Configure the current project folder (.mcp.json, .cursor/, .vscode/, .codex/, opencode.json, .agents/skills/)
 npx -y exergy-lab --project .
+
+# Or configure the single-process Virtual MCP (vMCP) router gateway (95% fewer context tokens)
+npx -y exergy-lab setup --vmcp router --project .
+npx -y exergy-lab vmcp --list-profiles
 
 # Verify installation health, stdio MCP startup, 60 tools, and Ledger SQLite SHA-256
 npx -y exergy-lab doctor --strict
@@ -26,8 +30,8 @@ npx -y exergy-lab doctor --strict
 
 ## How It Works
 
-This zero-dependency `npx` wrapper installs and runs the bundled `0.3.8`
-Python stack (`exergy-lab==0.3.8`, `quantity-and-quality==0.14.5`,
+This zero-dependency `npx` wrapper installs and runs the bundled `0.3.9`
+Python stack (`exergy-lab==0.3.9`, `quantity-and-quality==0.14.5`,
 `exergy-ledger==0.4.6`, `exergy-imperative==0.11.3`,
 `information-physics==0.2.4`) from verified wheels shipped inside the npm
 package:
