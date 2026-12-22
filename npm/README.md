@@ -14,7 +14,7 @@ and decision MCP tools plus the bundled Agent Skill.
 ## Quick Start
 
 ```bash
-# Check the bundled Python 3.11 + 0.6.0 runtime versions
+# Check the bundled Python 3.11 + 0.6.1 runtime versions
 npx -y exergy-lab version
 
 # Configure the current project folder (.mcp.json, .cursor/, .vscode/, .codex/, opencode.json, .agents/skills/)
@@ -36,9 +36,9 @@ npx -y exergy-lab bench
 
 ## How It Works
 
-This zero-dependency `npx` wrapper installs and runs the bundled `0.6.0`
-Python stack (`exergy-lab==0.6.0`, `quantity-and-quality==0.15.1`,
-`exergy-ledger==0.5.1`, `exergy-imperative==0.12.1`,
+This zero-dependency `npx` wrapper installs and runs the bundled `0.6.1`
+Python stack (`exergy-lab==0.6.1`, `quantity-and-quality==0.15.1`,
+`exergy-ledger==0.5.2`, `exergy-imperative==0.12.1`,
 `information-physics==1.2.0`) from verified wheels shipped inside the npm
 package:
 

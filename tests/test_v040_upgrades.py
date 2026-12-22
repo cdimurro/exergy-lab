@@ -24,7 +24,7 @@ from exergy_lab.vmcp import (
 
 
 def test_version_and_stack_invariants() -> None:
-    assert exergy_lab.__version__ == "0.6.0"
+    assert exergy_lab.__version__ == "0.6.1"
     assert exergy_lab.DOMAIN_MCP_TOOLS == 60
     assert exergy_lab.ROUTER_MCP_TOOLS == 2
     assert exergy_lab.TOTAL_MCP_TOOLS == 62

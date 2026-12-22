@@ -10,7 +10,7 @@ const wheelhouse = path.resolve(__dirname, "../wheels");
 const packages = {
   "exergy-lab": [exergyLabPythonVersion, "exergy-lab"],
   "quantity-and-quality": ["0.15.1", "quantity-quality-mcp"],
-  "exergy-ledger": ["0.5.1", "exergy-ledger-mcp"],
+  "exergy-ledger": ["0.5.2", "exergy-ledger-mcp"],
   "exergy-imperative": ["0.12.1", "exergy-mcp"],
   "information-physics": ["1.2.0", "information-physics-mcp"],
 };

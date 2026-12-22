@@ -13,7 +13,7 @@ LEDGER_RECORDS = 20_113
 LEDGER_SPEC = "0.2"
 
 
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -91,7 +91,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_server_key="exergy-ledger",
         mcp_command="exergy-ledger-mcp",
         mcp_tool_count=18,
-        version="0.5.1",
+        version="0.5.2",
         role="Unified 3-domain physical-state SQLite database and verifiable RL gym",
     ),
     StackLayer(

@@ -527,7 +527,7 @@ all = [
 
 [[package]]
 name = "exergy-lab"
-version = "0.6.0"
+version = "0.6.1"
 source = { editable = "." }
 dependencies = [
     { name = "exergy-imperative" },
@@ -562,9 +562,9 @@ requires-dist = [
     { name = "exergy-imperative", specifier = "==0.12.1" },
     { name = "exergy-imperative", extras = ["all"], marker = "extra == 'all'", specifier = "==0.12.1" },
     { name = "exergy-imperative", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.12.1" },
-    { name = "exergy-ledger", specifier = "==0.5.1" },
-    { name = "exergy-ledger", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.5.1" },
-    { name = "exergy-ledger", extras = ["parquet", "excel", "mcp", "fluids"], marker = "extra == 'all'", specifier = "==0.5.1" },
+    { name = "exergy-ledger", specifier = "==0.5.2" },
+    { name = "exergy-ledger", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.5.2" },
+    { name = "exergy-ledger", extras = ["parquet", "excel", "mcp", "fluids"], marker = "extra == 'all'", specifier = "==0.5.2" },
     { name = "information-physics", specifier = "==1.2.0" },
     { name = "information-physics", marker = "extra == 'all'", specifier = "==1.2.0" },
     { name = "information-physics", marker = "extra == 'mcp'", specifier = "==1.2.0" },
@@ -579,11 +579,11 @@ provides-extras = ["mcp", "all", "dev"]
 
 [[package]]
 name = "exergy-ledger"
-version = "0.5.1"
+version = "0.5.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/ac/ef/c43f3893e391459c723de1b49b773ab2a7ef4a006400471541ce2992af63/exergy_ledger-0.5.1.tar.gz", hash = "sha256:44ca6b6833bb23b5f9c301e5453a7d72ff3d185b192d9d2e90b406f5efb7d885", size = 275737, upload-time = "2026-12-22T17:03:09.82Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3d/42/dc512154e1fb56940e15b2123916851f25f4593e7c1893c8749cebbcb990/exergy_ledger-0.5.2.tar.gz", hash = "sha256:9c6b01df69754f019c8b3cbf6600fabb400a7bafc027296acba4a424333027a3", size = 280199, upload-time = "2026-12-22T21:28:35.324Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8a/43/5ef4ac236f3554e5f1977bf3681626894dab24470dec256e91fbfeca0975/exergy_ledger-0.5.1-py3-none-any.whl", hash = "sha256:e653a4e6f2bbd66c3f1566bf42ea20b5c807fd55b2ce3cbe0ccdc0e8cb2fab92", size = 263392, upload-time = "2026-12-22T17:03:08.622Z" },
+    { url = "https://files.pythonhosted.org/packages/e3/84/128ddac4ca3155681476d772d7003b50a854373d05d8bda1a981f23f7422/exergy_ledger-0.5.2-py3-none-any.whl", hash = "sha256:13c638e0c5711851148d1473939a8a5eaddfe9bbddb60ca8da64d3085aa6d7fd", size = 266834, upload-time = "2026-12-22T21:28:33.819Z" },
 ]
 
 [package.optional-dependencies]
