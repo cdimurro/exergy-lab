@@ -47,13 +47,13 @@ FAKE_SERVER = """
 @pytest.mark.parametrize(
     ("case", "count", "error"),
     [
-        ("ok", "6", None),
-        ("ok", "5", "Expected 6 unique tools"),
-        ("stall", "6", "timed out"),
-        ("malformed", "6", "Unexpected JSON-RPC response ID"),
-        ("wrong_version", "6", "Unexpected MCP serverInfo.version"),
-        ("startup_failure", "6", "Command closed stdout"),
-        ("shutdown_failure", "6", "exit: 9"),
+        ("ok", "10", None),
+        ("ok", "9", "Expected 10 unique tools"),
+        ("stall", "10", "timed out"),
+        ("malformed", "10", "Unexpected JSON-RPC response ID"),
+        ("wrong_version", "10", "Unexpected MCP serverInfo.version"),
+        ("startup_failure", "10", "Command closed stdout"),
+        ("shutdown_failure", "10", "exit: 9"),
     ],
 )
 def test_doctor_uses_real_protocol_child(tmp_path, monkeypatch, case, count, error):
@@ -73,7 +73,7 @@ def test_doctor_uses_real_protocol_child(tmp_path, monkeypatch, case, count, err
         assert error in report["error"]
     else:
         assert report["protocol_version"] == "2024-11-05"
-        assert report["observed_tools"] == 6
+        assert report["observed_tools"] == 10
 
 
 def test_runtime_version_mismatch_is_not_hidden_by_protocol(tmp_path, monkeypatch):
@@ -83,7 +83,7 @@ def test_runtime_version_mismatch_is_not_hidden_by_protocol(tmp_path, monkeypatc
         layer, [str(tmp_path / "missing")], "local", 3, None
     )
     assert report["ok"] is False
-    assert "Expected information-physics==1.1.1; got 0.2.1" in report["error"]
+    assert "Expected information-physics==1.2.0; got 0.2.1" in report["error"]
 
 
 def test_sqlite_checksum_verification_and_missing_state(tmp_path, monkeypatch):

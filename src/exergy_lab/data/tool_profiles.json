@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "tool_count": 56,
+  "tool_count": 60,
   "servers": {
     "quantity-and-quality": 14,
     "exergy-ledger": 18,
     "exergy-imperative": 18,
-    "information-physics": 6
+    "information-physics": 10
   },
   "tools": [
     {
@@ -2698,6 +2698,304 @@
       }
     },
     {
+      "tool_id": "information-physics/price_measurement",
+      "server": "information-physics",
+      "name": "price_measurement",
+      "layer": 5,
+      "category": "measurement_pricing",
+      "summary": "PRICE OF ONE CHECK: the most a candidate measurement, inspection or audit is worth paying for, compared with acting now, and whether its listed cost is worth it.",
+      "description": "PRICE OF ONE CHECK: the most a candidate measurement, inspection or audit is worth paying for, compared with acting now, and whether its listed cost is worth it. Uses the same numbers as evaluate_case. Returns a [low, high] price when values are ranges.",
+      "required_args": [
+        "case"
+      ],
+      "optional_args": [
+        "channel_id"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact Bayesian value of one candidate check compared with acting now, using the same worlds, actions and limits as evaluate_case; returns the most the check is worth paying for ([low, high] when values are ranges) and whether its listed cost is worth it.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Pricing one measurement, inspection, sensor or audit before buying it: the most it is worth paying for, and whether the quoted cost is worth it.",
+      "limitations": [
+        "Takes an evaluate_case input with candidate_channels; it does not estimate check accuracy or world probabilities for you.",
+        "Gives no price when the check could leave no allowed action or its results cannot be decided from value ranges; screening only, not spending authority."
+      ],
+      "common_pitfalls": [
+        "Passing net instead of gross capture amounts.",
+        "Omitting channel_id when the case has more than one candidate check.",
+        "Reading the maximum price as the expected value of the project."
+      ],
+      "pairs_with": [
+        "information-physics/rank_measurements",
+        "information-physics/evaluate_case",
+        "information-physics/audit_evidence"
+      ],
+      "schema_metadata": {},
+      "input_hints": [
+        "`case` is the `evaluate_case` input with `candidate_channels`; add `channel_id` when there is more than one.",
+        "The answer is the most the check is worth (`max_price_low`/`max_price_high`), compared with acting now."
+      ],
+      "example_args": {
+        "case": {
+          "id": "kiln-heat-recovery",
+          "currency": "USD",
+          "horizon": "5y",
+          "decision_party": "plant_owner",
+          "case_limits": {
+            "permit_approved": "pass"
+          },
+          "worlds": [
+            {
+              "id": "low_t",
+              "probability": 0.55
+            },
+            {
+              "id": "high_t",
+              "probability": 0.45
+            }
+          ],
+          "current_channel": {
+            "id": "annual_mwh_meter",
+            "kind": "current",
+            "observes": {
+              "mode": "blind"
+            }
+          },
+          "candidate_channels": [
+            {
+              "id": "stack_pyrometer",
+              "kind": "candidate",
+              "cost": {
+                "amount": 18000,
+                "currency": "USD"
+              },
+              "observes": {
+                "mode": "accuracy",
+                "value": 0.95
+              }
+            }
+          ],
+          "actions": [
+            {
+              "id": "keep_as_is",
+              "is_baseline": true,
+              "capital": 0,
+              "outcomes_by_world": {
+                "low_t": [],
+                "high_t": []
+              }
+            },
+            {
+              "id": "install_heat_exchanger",
+              "capital": 120000,
+              "outcomes_by_world": {
+                "low_t": [
+                  {
+                    "party": "plant_owner",
+                    "kind": "change",
+                    "capture": {
+                      "amount": 40000,
+                      "currency": "USD",
+                      "mechanism": "avoided_fuel_cost"
+                    },
+                    "real": [
+                      {
+                        "metric": "exergy_destruction_avoided",
+                        "amount": 150,
+                        "unit": "MWh_ex",
+                        "fidelity": "F1",
+                        "direction": "higher_is_better"
+                      }
+                    ],
+                    "limits": {
+                      "flue_dew_point": "pass"
+                    }
+                  }
+                ],
+                "high_t": [
+                  {
+                    "party": "plant_owner",
+                    "kind": "change",
+                    "capture": {
+                      "amount": 450000,
+                      "currency": "USD",
+                      "mechanism": "avoided_fuel_cost"
+                    },
+                    "real": [
+                      {
+                        "metric": "exergy_destruction_avoided",
+                        "amount": 900,
+                        "unit": "MWh_ex",
+                        "fidelity": "F1",
+                        "direction": "higher_is_better"
+                      }
+                    ],
+                    "limits": {
+                      "flue_dew_point": "pass"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "channel_id": "stack_pyrometer"
+      }
+    },
+    {
+      "tool_id": "information-physics/rank_measurements",
+      "server": "information-physics",
+      "name": "rank_measurements",
+      "layer": 5,
+      "category": "measurement_ranking",
+      "summary": "RANK CHECKS: order every candidate check by value after cost (lowest estimate first), with the most each is worth paying for.",
+      "description": "RANK CHECKS: order every candidate check by value after cost (lowest estimate first), with the most each is worth paying for. Checks whose results could leave no allowed action are listed last without a price.",
+      "required_args": [
+        "case"
+      ],
+      "optional_args": [],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Ranks every candidate check in one case by value after cost (lowest estimate first) with the most each is worth paying for; checks without a price are listed last.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Choosing which of several candidate measurements, sensors or audits to buy first for one decision.",
+      "limitations": [
+        "One decision case at a time; to split a budget across sites use allocate_portfolio.",
+        "Ranks single checks, not combinations of checks."
+      ],
+      "common_pitfalls": [
+        "Adding the values of separate checks as if they were independent.",
+        "Sending a case without candidate_channels."
+      ],
+      "pairs_with": [
+        "information-physics/price_measurement",
+        "information-physics/evaluate_case"
+      ],
+      "schema_metadata": {},
+      "input_hints": [
+        "`case` is the `evaluate_case` input; every `candidate_channels` entry is ranked by value after cost."
+      ],
+      "example_args": {
+        "case": {
+          "id": "kiln-heat-recovery",
+          "currency": "USD",
+          "horizon": "5y",
+          "decision_party": "plant_owner",
+          "case_limits": {
+            "permit_approved": "pass"
+          },
+          "worlds": [
+            {
+              "id": "low_t",
+              "probability": 0.55
+            },
+            {
+              "id": "high_t",
+              "probability": 0.45
+            }
+          ],
+          "current_channel": {
+            "id": "annual_mwh_meter",
+            "kind": "current",
+            "observes": {
+              "mode": "blind"
+            }
+          },
+          "candidate_channels": [
+            {
+              "id": "stack_pyrometer",
+              "kind": "candidate",
+              "cost": {
+                "amount": 18000,
+                "currency": "USD"
+              },
+              "observes": {
+                "mode": "accuracy",
+                "value": 0.95
+              }
+            },
+            {
+              "id": "handheld_survey",
+              "kind": "candidate",
+              "cost": {
+                "amount": 3000,
+                "currency": "USD"
+              },
+              "observes": {
+                "mode": "accuracy",
+                "value": 0.75
+              }
+            }
+          ],
+          "actions": [
+            {
+              "id": "keep_as_is",
+              "is_baseline": true,
+              "capital": 0,
+              "outcomes_by_world": {
+                "low_t": [],
+                "high_t": []
+              }
+            },
+            {
+              "id": "install_heat_exchanger",
+              "capital": 120000,
+              "outcomes_by_world": {
+                "low_t": [
+                  {
+                    "party": "plant_owner",
+                    "kind": "change",
+                    "capture": {
+                      "amount": 40000,
+                      "currency": "USD",
+                      "mechanism": "avoided_fuel_cost"
+                    },
+                    "real": [
+                      {
+                        "metric": "exergy_destruction_avoided",
+                        "amount": 150,
+                        "unit": "MWh_ex",
+                        "fidelity": "F1",
+                        "direction": "higher_is_better"
+                      }
+                    ],
+                    "limits": {
+                      "flue_dew_point": "pass"
+                    }
+                  }
+                ],
+                "high_t": [
+                  {
+                    "party": "plant_owner",
+                    "kind": "change",
+                    "capture": {
+                      "amount": 450000,
+                      "currency": "USD",
+                      "mechanism": "avoided_fuel_cost"
+                    },
+                    "real": [
+                      {
+                        "metric": "exergy_destruction_avoided",
+                        "amount": 900,
+                        "unit": "MWh_ex",
+                        "fidelity": "F1",
+                        "direction": "higher_is_better"
+                      }
+                    ],
+                    "limits": {
+                      "flue_dew_point": "pass"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
       "tool_id": "information-physics/allocate_portfolio",
       "server": "information-physics",
       "name": "allocate_portfolio",
@@ -2990,6 +3288,220 @@
       }
     },
     {
+      "tool_id": "information-physics/value_exergy_match",
+      "server": "information-physics",
+      "name": "value_exergy_match",
+      "layer": 5,
+      "category": "exergy_decision_bridge",
+      "summary": "EXERGY TO DECISION: turn an exergy match into a Two-Ledger value_vector, or an exergy ledger record plus exergy price, retrofit capital and sensor cost into a ready evaluate_case input.",
+      "description": "EXERGY TO DECISION: turn an exergy match into a Two-Ledger value_vector, or an exergy ledger record plus exergy price, retrofit capital and sensor cost into a ready evaluate_case input. A record with no temperature stays unidentified (F0).",
+      "required_args": [],
+      "optional_args": [
+        "match",
+        "ledger_record",
+        "exergy_price_per_mwh",
+        "retrofit_capital",
+        "sensor_cost",
+        "sink_c",
+        "currency"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Deterministic conversion of an exergy match into a Two-Ledger value_vector, or of an exergy ledger record plus exergy price, retrofit capital and sensor cost into an evaluate_case input with its assumptions listed.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Moving from an exergy result (a match or a ledger record) into a capital decision with evaluate_case.",
+      "limitations": [
+        "The exergy price, capital and sensor cost are your inputs; none are looked up.",
+        "A record with no stated temperature stays unidentified (F0); review case.assumptions before deciding."
+      ],
+      "common_pitfalls": [
+        "Passing both match and ledger_record.",
+        "Treating the generated assumptions as measured facts."
+      ],
+      "pairs_with": [
+        "information-physics/evaluate_case",
+        "exergy-ledger/query_ledger",
+        "quantity-and-quality/assess_exergy_match"
+      ],
+      "schema_metadata": {
+        "bounds": {
+          "exergy_price_per_mwh": {
+            "min": 0
+          },
+          "retrofit_capital": {
+            "min": 0
+          },
+          "sensor_cost": {
+            "min": 0
+          }
+        },
+        "unit_args": [
+          "exergy_price_per_mwh",
+          "sink_c"
+        ]
+      },
+      "input_hints": [
+        "Send exactly one of `match` or `ledger_record`; a record also needs `exergy_price_per_mwh`, `retrofit_capital` and `sensor_cost`.",
+        "Review `case.assumptions` before passing `case` to `evaluate_case`."
+      ],
+      "example_args": {
+        "ledger_record": {
+          "record_id": "kiln-exhaust",
+          "thermal_energy_mwh": 12000,
+          "source_c": 350,
+          "temperature_basis": "measured"
+        },
+        "exergy_price_per_mwh": 60,
+        "retrofit_capital": 120000,
+        "sensor_cost": 18000
+      }
+    },
+    {
+      "tool_id": "information-physics/render_decision_brief",
+      "server": "information-physics",
+      "name": "render_decision_brief",
+      "layer": 5,
+      "category": "decision_brief",
+      "summary": "BRIEF: render an evaluate_case, allocate_portfolio or audit_capture_gap result (or a passport that seals one) as a Markdown or HTML decision brief.",
+      "description": "BRIEF: render an evaluate_case, allocate_portfolio or audit_capture_gap result (or a passport that seals one) as a Markdown or HTML decision brief.",
+      "required_args": [
+        "payload"
+      ],
+      "optional_args": [
+        "format"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Formats an evaluate_case, allocate_portfolio or audit_capture_gap result (or a passport sealing one) as a Markdown or HTML brief without recomputing or changing its numbers.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Writing a shareable Markdown or HTML brief from a finished case decision, portfolio allocation or capture-gap audit.",
+      "limitations": [
+        "Formats an existing result; it does not make or check a decision.",
+        "Not a certification or an approval document."
+      ],
+      "common_pitfalls": [
+        "Passing the tool input instead of the tool result.",
+        "Rewriting the verdict instead of showing decision_record.display."
+      ],
+      "pairs_with": [
+        "information-physics/evaluate_case",
+        "information-physics/allocate_portfolio",
+        "information-physics/seal_passport"
+      ],
+      "schema_metadata": {
+        "enums": {
+          "format": [
+            "markdown",
+            "html"
+          ]
+        }
+      },
+      "input_hints": [
+        "`payload` is the result of `evaluate_case`, `allocate_portfolio` or `audit_capture_gap`, or a passport that seals one; `format` is `markdown` or `html`."
+      ],
+      "example_args": {
+        "payload": {
+          "schema": "information-physics/passport/v2",
+          "generator": "information-physics",
+          "generator_version": "1.2.0",
+          "kind": "audit_capture_gap",
+          "title": "Overissuance check",
+          "parent_passport_digest": null,
+          "input": {
+            "consequence": {
+              "amount": {
+                "low": 900,
+                "high": 1100
+              },
+              "unit": "MWh_ex",
+              "metric": "exergy_destruction_avoided",
+              "period": "2026",
+              "fidelity": "F2"
+            },
+            "claims": [
+              {
+                "id": "utility",
+                "party": "utility",
+                "amount": 700,
+                "unit": "MWh_ex",
+                "period": "2026",
+                "fidelity": "F2"
+              },
+              {
+                "id": "host_plant",
+                "party": "host_plant",
+                "amount": 550,
+                "unit": "MWh_ex",
+                "period": "2026",
+                "fidelity": "F2"
+              }
+            ]
+          },
+          "result": {
+            "id": "capture-gap-audit",
+            "title": "Capture Gap & Attribution Closure Audit",
+            "capture_gap": null,
+            "attribution_closure": {
+              "comparable": true,
+              "status": "overissued",
+              "metric": "exergy_destruction_avoided",
+              "unit": "MWh_ex",
+              "period": "2026",
+              "consequence_interval": {
+                "low": 900,
+                "high": 1100
+              },
+              "claims_sum_interval": {
+                "low": 1250,
+                "high": 1250
+              },
+              "excess_interval": {
+                "low": 150,
+                "high": 350
+              },
+              "closure_blockers": [],
+              "claims": [
+                {
+                  "id": "utility",
+                  "party": "utility",
+                  "unit": "MWh_ex",
+                  "fidelity": "F2",
+                  "amount": {
+                    "low": 700,
+                    "high": 700
+                  }
+                },
+                {
+                  "id": "host_plant",
+                  "party": "host_plant",
+                  "unit": "MWh_ex",
+                  "fidelity": "F2",
+                  "amount": {
+                    "low": 550,
+                    "high": 550
+                  }
+                }
+              ]
+            },
+            "shadow_prices_invented": false,
+            "certifies_legal_entitlement": false
+          },
+          "provenance": {},
+          "scope_and_nonclaims": [
+            "This passport records deterministic arithmetic over declared inputs, not a measurement.",
+            "An unsigned SHA-256 digest detects edits only against an anchored or retained digest.",
+            "Self-reproduction proves result == compute(input), not that input claims were true.",
+            "A passport does not grant safety clearance, legal entitlement, or spending authority.",
+            "Two-Ledger parties, native units, and fidelity tiers are never blended into one scalar."
+          ],
+          "digest": "bcf7e0738cf352442863e5565f211ef217438dd51854e90cbb43043d50b3f155"
+        },
+        "format": "markdown"
+      }
+    },
+    {
       "tool_id": "information-physics/seal_passport",
       "server": "information-physics",
       "name": "seal_passport",
@@ -3133,7 +3645,7 @@
         "passport": {
           "schema": "information-physics/passport/v2",
           "generator": "information-physics",
-          "generator_version": "1.1.1",
+          "generator_version": "1.2.0",
           "kind": "audit_capture_gap",
           "title": "Overissuance check",
           "parent_passport_digest": null,
@@ -3224,7 +3736,7 @@
             "A passport does not grant safety clearance, legal entitlement, or spending authority.",
             "Two-Ledger parties, native units, and fidelity tiers are never blended into one scalar."
           ],
-          "digest": "36e6cab9858f57fbf3db9e26942508b321424c135ad9c21beabd1cacac58d6d9"
+          "digest": "bcf7e0738cf352442863e5565f211ef217438dd51854e90cbb43043d50b3f155"
         }
       }
     }

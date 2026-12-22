@@ -1,4 +1,4 @@
-"""Single-tool query families for Layer 5 (information-physics 1.1, 8 families per tool)."""
+"""Single-tool query families for Layer 5 (information-physics, 8 families per tool)."""
 
 from __future__ import annotations
 

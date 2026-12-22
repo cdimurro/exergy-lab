@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from example_args_l5 import L5_INPUT_SPECS
+from example_args_l5_checks import L5_CHECK_INPUT_SPECS
 
 # Every example_args entry below is verified directly against the live MCP servers.
 TOOL_INPUT_SPECS: dict[str, dict[str, Any]] = {
@@ -194,6 +195,7 @@ TOOL_INPUT_SPECS: dict[str, dict[str, Any]] = {
         },
     },
     **L5_INPUT_SPECS,
+    **L5_CHECK_INPUT_SPECS,
 }
 
 # Examples for tools that need no input hints.

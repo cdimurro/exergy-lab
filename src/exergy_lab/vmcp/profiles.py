@@ -136,7 +136,7 @@ def apply_virtual_tool_spec(
 VMCP_PROFILES: dict[str, VmcpProfile] = {
     "router": VmcpProfile(
         name="router",
-        summary="Active 5-tool gateway (~94% fewer tokens) routing, invoking, and pipelining all 56 tools.",
+        summary="Active 5-tool gateway (~94% fewer tokens) routing, invoking, and pipelining all 60 tools.",
         instructions=(
             "Exergy Lab Virtual MCP Router Gateway v2. Call recommend_exergy_tools first to "
             "rank tools and get verified example_args, inspect_exergy_tool_profile for schemas, "
@@ -209,19 +209,22 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
     ),
     "capital-decision": VmcpProfile(
         name="capital-decision",
-        summary="7 evidence-audit, case-decision, MCKP allocation, capture-gap, passport, and economics tools.",
+        summary="10 evidence-audit, case-decision, check-pricing, allocation, capture-gap, brief, passport, and economics tools.",
         instructions=(
             "Exergy Lab Capital Decision vMCP. Use audit_evidence to check what current "
             "data can distinguish, evaluate_case for single decisions, allocate_portfolio "
-            "for budgets, audit_capture_gap for claimed value, and seal_passport/"
+            "for budgets, price_measurement/rank_measurements to price checks, render_decision_brief to write up results, audit_capture_gap for claimed value, and seal_passport/"
             "verify_passport for records. Show decision_record.display verbatim and never "
             "offset a breached or unverified safety/permit limit with money."
         ),
         passthrough=(
             "information-physics/audit_evidence",
             "information-physics/evaluate_case",
+            "information-physics/price_measurement",
+            "information-physics/rank_measurements",
             "information-physics/allocate_portfolio",
             "information-physics/audit_capture_gap",
+            "information-physics/render_decision_brief",
             "information-physics/seal_passport",
             "information-physics/verify_passport",
             "exergy-imperative/evaluate_project_economics",
@@ -345,9 +348,9 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
     ),
     "full": VmcpProfile(
         name="full",
-        summary="All 58 Exergy Lab tools in 1 single process with compacted schemas.",
+        summary="All 62 Exergy Lab tools in 1 single process with compacted schemas.",
         instructions=(
-            "Exergy Lab Full Single-Process vMCP exposing all 56 domain tools and "
+            "Exergy Lab Full Single-Process vMCP exposing all 60 domain tools and "
             "2 Decision Router tools from one stdio server."
         ),
         passthrough=(

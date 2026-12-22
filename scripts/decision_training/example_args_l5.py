@@ -1,4 +1,4 @@
-"""Verified example arguments for the six Information Physics 1.1 tools (Layer 5)."""
+"""Verified example arguments for the first six Information Physics tools (Layer 5)."""
 
 from __future__ import annotations
 
@@ -115,7 +115,7 @@ _GAP_INPUT = {
 _SEALED_PASSPORT: dict[str, Any] = {
     "schema": "information-physics/passport/v2",
     "generator": "information-physics",
-    "generator_version": "1.1.1",
+    "generator_version": "1.2.0",
     "kind": "audit_capture_gap",
     "title": "Overissuance check",
     "parent_passport_digest": None,
@@ -156,7 +156,7 @@ _SEALED_PASSPORT: dict[str, Any] = {
         "A passport does not grant safety clearance, legal entitlement, or spending authority.",
         "Two-Ledger parties, native units, and fidelity tiers are never blended into one scalar.",
     ],
-    "digest": "36e6cab9858f57fbf3db9e26942508b321424c135ad9c21beabd1cacac58d6d9",
+    "digest": "bcf7e0738cf352442863e5565f211ef217438dd51854e90cbb43043d50b3f155",
 }
 
 L5_INPUT_SPECS: dict[str, dict[str, Any]] = {

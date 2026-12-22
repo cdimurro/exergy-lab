@@ -527,7 +527,7 @@ all = [
 
 [[package]]
 name = "exergy-lab"
-version = "0.5.0"
+version = "0.6.0"
 source = { editable = "." }
 dependencies = [
     { name = "exergy-imperative" },
@@ -565,9 +565,9 @@ requires-dist = [
     { name = "exergy-ledger", specifier = "==0.5.1" },
     { name = "exergy-ledger", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.5.1" },
     { name = "exergy-ledger", extras = ["parquet", "excel", "mcp", "fluids"], marker = "extra == 'all'", specifier = "==0.5.1" },
-    { name = "information-physics", specifier = "==1.1.1" },
-    { name = "information-physics", marker = "extra == 'all'", specifier = "==1.1.1" },
-    { name = "information-physics", marker = "extra == 'mcp'", specifier = "==1.1.1" },
+    { name = "information-physics", specifier = "==1.2.0" },
+    { name = "information-physics", marker = "extra == 'all'", specifier = "==1.2.0" },
+    { name = "information-physics", marker = "extra == 'mcp'", specifier = "==1.2.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
     { name = "quantity-and-quality", extras = ["all"], marker = "extra == 'all'", specifier = "==0.15.1" },
     { name = "quantity-and-quality", extras = ["fluids"], specifier = "==0.15.1" },
@@ -801,11 +801,11 @@ wheels = [
 
 [[package]]
 name = "information-physics"
-version = "1.1.1"
+version = "1.2.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/38/6d/78bfa16b3c8fe25d0e7107d178f57cef32c32b475fcd0455cd972e3e247b/information_physics-1.1.1.tar.gz", hash = "sha256:37ed5ff19cdb611bba6a04096138fb0397daea85c4fe22c233b1483a76e9019a", size = 94254, upload-time = "2026-12-22T19:13:32.36Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7d/3b/06fa7d366e3e328d1cf0016ef3528fd5905c77156c1cba26e55810182028/information_physics-1.2.0.tar.gz", hash = "sha256:28f9852996a20dcdce8811f92b481646d8bac9124835bd82f2a37a9a318b11b4", size = 100887, upload-time = "2026-12-22T20:21:43.271Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/54/6f/9bc5da10364fa511e67fe391f676d9870df2cf55a7dc57e1bfea1d45b155/information_physics-1.1.1-py3-none-any.whl", hash = "sha256:833dce6826ed270f98c20d2529cd31c22262148f22a8be00e323b19c9e56e759", size = 91312, upload-time = "2026-12-22T19:13:31.211Z" },
+    { url = "https://files.pythonhosted.org/packages/67/d0/4ac6a3362109cf8089d9f0a65215d968cc5defbd20cf7a2501587e658dc7/information_physics-1.2.0-py3-none-any.whl", hash = "sha256:9b8aa774c9a9a3cf8b00c11da57065afc041e4ee2ce83d3d3832d4e89721fe23", size = 97047, upload-time = "2026-12-22T20:21:41.959Z" },
 ]
 
 [[package]]

@@ -1,8 +1,9 @@
-"""Distinct phrasing families for all 24 tools in Layer 4 (Imperative) and Layer 5 (InfoPhysics)."""
+"""Distinct phrasing families for all 28 tools in Layer 4 (Imperative) and Layer 5 (InfoPhysics)."""
 
 from __future__ import annotations
 
 from templates_l5 import TOOL_TEMPLATES_L5
+from templates_l5_checks import TOOL_TEMPLATES_L5_CHECKS
 
 TOOL_TEMPLATES_L4_L5: dict[str, list[tuple[str, str]]] = {
     # ---------------- Layer 4: exergy-imperative (18 tools) ----------------
@@ -187,4 +188,5 @@ TOOL_TEMPLATES_L4_L5: dict[str, list[tuple[str, str]]] = {
         ("18_models_opt", "Run optimize_system_design over one of the 18 built-in Second-Law engineering models with constraints."),
     ],
     **TOOL_TEMPLATES_L5,
+    **TOOL_TEMPLATES_L5_CHECKS,
 }

@@ -22,12 +22,12 @@ from exergy_lab.cli import main as cli_main
 from exergy_lab.decision import get_model_info, load_tool_profiles, tool_id_order
 
 
-def test_tool_catalog_covers_exact_56_unique_tools_with_limitations():
+def test_tool_catalog_covers_exact_60_unique_tools_with_limitations():
     profiles = load_tool_profiles()
-    assert len(profiles) == DOMAIN_MCP_TOOLS == 56
-    assert len(set(tool_id_order())) == 56
+    assert len(profiles) == DOMAIN_MCP_TOOLS == 60
+    assert len(set(tool_id_order())) == 60
     assert ROUTER_MCP_TOOLS == 2
-    assert TOTAL_MCP_TOOLS == 58
+    assert TOTAL_MCP_TOOLS == 62
     for prof in profiles:
         assert prof["server"] in {
             "quantity-and-quality",
@@ -84,6 +84,22 @@ def test_tool_catalog_covers_exact_56_unique_tools_with_limitations():
         (
             "Re-derive the SHA-256 digest of a sealed Value Case passport to verify tamper-evidence.",
             "information-physics/verify_passport",
+        ),
+        (
+            "What is the most we should pay for a $12,000 thermal imaging survey before deciding on the retrofit?",
+            "information-physics/price_measurement",
+        ),
+        (
+            "Rank our three candidate sensors for this retrofit decision by value after cost.",
+            "information-physics/rank_measurements",
+        ),
+        (
+            "Turn this exergy ledger record into a decision case with exergy at $60 per MWh and an $18,000 sensor.",
+            "information-physics/value_exergy_match",
+        ),
+        (
+            "Write up the case verdict as a Markdown decision brief for the board.",
+            "information-physics/render_decision_brief",
         ),
     ],
 )
@@ -199,8 +215,8 @@ def test_cli_decide_route_and_profile(capsys: pytest.CaptureFixture[str]):
     prof_out = json.loads(capsys.readouterr().out)
     assert prof_out["count"] == 1
     assert prof_out["profiles"][0]["accuracy_class"] == "reference_eos"
-    assert len(lookup_tool_profiles(server="information-physics")) == 6
-    assert get_model_info()["tool_count"] == 56
+    assert len(lookup_tool_profiles(server="information-physics")) == 10
+    assert get_model_info()["tool_count"] == 60
 
 
 def test_router_mcp_server_stdio_protocol():

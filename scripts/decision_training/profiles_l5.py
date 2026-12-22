@@ -1,4 +1,4 @@
-"""Accuracy, latency, domain, and limitation metadata for Layer 5 (information-physics 1.1, 6 tools)."""
+"""Accuracy, latency, domain, and limitation metadata for Layer 5 (information-physics)."""
 
 from __future__ import annotations
 

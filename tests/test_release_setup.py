@@ -42,7 +42,7 @@ def test_release_and_setup_share_exact_versions(tmp_path, durable_uvx):
     assert (
         release["umbrella"]
         == f"exergy-lab=={package['version']}"
-        == "exergy-lab==0.5.0"
+        == "exergy-lab==0.6.0"
     )
     assert (
         package["dependencies"]
@@ -51,13 +51,13 @@ def test_release_and_setup_share_exact_versions(tmp_path, durable_uvx):
             "quantity-and-quality[fluids]==0.15.1",
             "exergy-ledger==0.5.1",
             "exergy-imperative==0.12.1",
-            "information-physics==1.1.1",
+            "information-physics==1.2.0",
         ]
     )
     assert release["ledger_data"]["release"] == "v0.4.3"
-    assert release["domain_mcp_tool_count"] == 56
+    assert release["domain_mcp_tool_count"] == 60
     assert release["router_mcp_tool_count"] == 2
-    assert release["mcp_tool_count"] == 58
+    assert release["mcp_tool_count"] == 62
     assert (
         cli.main(["setup", "--project", str(tmp_path), "--mode", "uvx", "--skip-db"])
         == 0
@@ -76,13 +76,13 @@ def test_release_and_setup_share_exact_versions(tmp_path, durable_uvx):
         "install",
         "--python",
         "3.11",
-        "exergy-lab==0.5.0",
+        "exergy-lab==0.6.0",
     ]
     assert release["uvx_setup"] == [
         "uvx",
         "--python",
         "3.11",
-        "exergy-lab==0.5.0",
+        "exergy-lab==0.6.0",
         "setup",
     ]
     assert release["permissions"]["mcp_workflow_output"] == "in_response_only"

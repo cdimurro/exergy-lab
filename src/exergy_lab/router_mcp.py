@@ -16,7 +16,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
     {
         "name": "recommend_exergy_tools",
         "description": (
-            "Instant (<3 ms) trained decision model advisor across all 56 Exergy Lab MCP tools. "
+            "Instant (<3 ms) trained decision model advisor across all 60 Exergy Lab MCP tools. "
             "Returns ranked tools, physically ordered multi-layer chains (Ledger -> Physics -> "
             "Engineering -> Decision), calibrated confidence, abstention/misuse guards (e.g. "
             "ideal-gas vs CoolProp EOS, (P,s) cycle traps, F0 blind records, out-of-scope), "
@@ -72,7 +72,7 @@ MCP_TOOLS: list[dict[str, Any]] = [
         "description": (
             "Inspect verified performance, accuracy class, latency, network/cache behavior, "
             "valid domain, required arguments, example_args, input_hints, schema_metadata, "
-            "limitations, and common pitfalls for any of the 56 Exergy Lab MCP tools."
+            "limitations, and common pitfalls for any of the 60 Exergy Lab MCP tools."
         ),
         "annotations": {
             "readOnlyHint": True,

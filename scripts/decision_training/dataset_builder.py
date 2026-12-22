@@ -164,6 +164,9 @@ def _infer_single_tool_risks(profile: dict[str, Any]) -> list[str]:
         "information-physics/allocate_portfolio",
         "information-physics/audit_capture_gap",
         "information-physics/seal_passport",
+        "information-physics/price_measurement",
+        "information-physics/rank_measurements",
+        "information-physics/value_exergy_match",
     }:
         risks.append("has_guardrail_or_capital_stakes")
     if profile["tool_id"] == "quantity-and-quality/calculate_stream":

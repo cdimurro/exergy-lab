@@ -41,7 +41,7 @@ class ExergyDecisionNet(nn.Module):
         in_dim: int = FEATURE_DIM,
         h1_dim: int = 320,
         z_dim: int = 192,
-        n_tools: int = 56,
+        n_tools: int = 60,
         n_workflows: int = len(WORKFLOW_MODES),
         n_abstentions: int = len(ABSTENTION_MODES),
         n_risks: int = len(RISK_FLAGS),

@@ -1,8 +1,9 @@
-"""Accuracy, latency, domain, and limitation metadata for Layers 4 and 5 (24 tools)."""
+"""Accuracy, latency, domain, and limitation metadata for Layers 4 and 5 (28 tools)."""
 
 from __future__ import annotations
 
 from profiles_l5 import PROFILES_L5
+from profiles_l5_checks import PROFILES_L5_CHECKS
 
 PROFILES_L4_L5: dict[str, dict] = {
     # ---------------- Layer 4: exergy-imperative (18 tools) ----------------
@@ -277,4 +278,5 @@ PROFILES_L4_L5: dict[str, dict] = {
         "pairs_with": ["exergy-imperative/inspect_catalog", "exergy-imperative/analyze_system", "information-physics/evaluate_case"],
     },
     **PROFILES_L5,
+    **PROFILES_L5_CHECKS,
 }

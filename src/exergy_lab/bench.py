@@ -9,7 +9,7 @@ from .decision import decide
 from .release import __version__
 from .vmcp import create_vmcp_server, list_vmcp_profiles
 
-FULL_BASELINE_TOKENS = 21_900
+FULL_BASELINE_TOKENS = 22_900
 
 
 def run_benchmark() -> dict[str, Any]:

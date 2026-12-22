@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from templates_chains_l5_checks import L5_CHECK_CHAINS
+
 CHAIN_TEMPLATES: list[tuple[str, str, list[str], str, str, list[str]]] = [
     # ---- L3 -> L2: Ledger to Physics ----
     (
@@ -286,6 +288,7 @@ CHAIN_TEMPLATES: list[tuple[str, str, list[str], str, str, list[str]]] = [
         ],
         "chain_full_4layer", "use_exergy_mcp", ["needs_local_sqlite_db", "has_guardrail_or_capital_stakes"],
     ),
+    *L5_CHECK_CHAINS,
 ]
 
 # ---------------- Abstention & Misuse-Guard Families ----------------

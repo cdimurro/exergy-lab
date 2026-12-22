@@ -1,9 +1,9 @@
 {
   "name": "exergy-lab",
   "mcpName": "io.github.cdimurro/exergy-lab",
-  "version": "0.5.0",
-  "exergyLabPythonVersion": "0.5.0",
-  "description": "npx launcher for the Exergy Lab CLI (56 deterministic thermodynamic, physical-state, optimization, and decision MCP tools + Agent Skill).",
+  "version": "0.6.0",
+  "exergyLabPythonVersion": "0.6.0",
+  "description": "npx launcher for the Exergy Lab CLI (60 deterministic thermodynamic, physical-state, optimization, and decision MCP tools + Agent Skill).",
   "keywords": [
     "exergy",
     "exergy-factor",

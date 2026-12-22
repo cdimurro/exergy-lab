@@ -53,7 +53,7 @@ def test_all_builtin_profiles_load_and_reduce_context_budget():
         assert budget["estimated_tokens"] < FULL_BASELINE_TOKENS * 0.30
 
     full_budget = create_vmcp_server(profile="full").context_budget()
-    assert full_budget["tool_count"] == 58
+    assert full_budget["tool_count"] == 62
     assert full_budget["estimated_tokens"] < FULL_BASELINE_TOKENS
 
 
@@ -153,7 +153,7 @@ def test_router_gateway_enforces_open_world_split_and_executes_tools():
 def test_offline_strict_blocks_open_world_and_locks_run_workflow_dry_run():
     srv = create_vmcp_server(profile="offline-strict")
     tools = {t["name"]: t for t in srv.list_tools()}
-    assert len(tools) == 53
+    assert len(tools) == 57
     assert "inspect_catalog" not in tools
     assert "screen_material_circularity_tool" not in tools
     assert "optimize_material_design" not in tools

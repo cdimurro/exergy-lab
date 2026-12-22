@@ -160,7 +160,7 @@ def register_decision_subcommands(sub: argparse._SubParsersAction) -> None:
 
     prof = sub.add_parser(
         "profile",
-        help="Inspect verified accuracy, latency, domain, and limitations for the 56 MCP tools.",
+        help="Inspect verified accuracy, latency, domain, and limitations for the 60 MCP tools.",
     )
     prof.add_argument(
         "query",

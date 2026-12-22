@@ -238,7 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     st = sub.add_parser(
         "setup",
-        help="Auto-configure all 4 MCP servers (56 tools) and install Agent Skill.",
+        help="Auto-configure all 4 MCP servers (60 tools) and install Agent Skill.",
     )
     st.add_argument(
         "--client",
@@ -312,7 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     mc = sub.add_parser(
         "mcp-config",
-        help="Output MCP client JSON for all 4 Exergy Lab servers (56 tools).",
+        help="Output MCP client JSON for all 4 Exergy Lab servers (60 tools).",
     )
     mc.add_argument(
         "--format",
