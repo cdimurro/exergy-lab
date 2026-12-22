@@ -238,7 +238,7 @@ PROFILES_L2_L3: dict[str, dict] = {
         "layer": 3,
         "category": "ledger_query",
         "accuracy_class": "empirical_sqlite",
-        "accuracy_notes": "Exact row retrieval from the 20,113-record Exergy Ledger SQLite database preserving F0 nulls and interval bounds.",
+        "accuracy_notes": "Exact row retrieval from the 20,124-record Exergy Ledger SQLite database preserving F0 nulls and interval bounds.",
         "latency_class": "sqlite_ms",
         "typical_latency_ms": 12,
         "network_behavior": "sqlite_cache_download",

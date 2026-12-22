@@ -152,7 +152,7 @@ def register_vmcp_subcommand(sub: argparse._SubParsersAction) -> None:
         "vmcp",
         help=(
             "Run a single-process Virtual MCP (vMCP) server scoped by JTBD profile "
-            "or active router gateway (cuts context bloat by 78-95%)."
+            "or active router gateway (cuts context bloat by 78-95%%)."
         ),
     )
     _add_vmcp_arguments(vmcp)

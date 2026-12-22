@@ -91,7 +91,7 @@ RISK_WARNINGS: dict[str, str] = {
         "omit live_materials, or pass explicit local values (e.g. material_code / molar_mass_g_per_mol) to stay offline."
     ),
     "needs_local_sqlite_db": (
-        "Requires the local SHA-256-verified Exergy Ledger SQLite cache (20,113 records). "
+        "Requires the local SHA-256-verified Exergy Ledger SQLite cache (20,124 records). "
         "Run 'exergy-lab download-db' if offline, use scope='global_reconciled' or 'canonical_leaf' for totals, and never invent temperatures for F0 rows."
     ),
     "has_guardrail_or_capital_stakes": (

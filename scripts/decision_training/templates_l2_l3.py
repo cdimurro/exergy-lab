@@ -156,7 +156,7 @@ TOOL_TEMPLATES_L2_L3: dict[str, list[tuple[str, str]]] = {
         ("open_datasets", "What empirical sources and adapter-only datasets are registered in Exergy Ledger?"),
         ("check_sources", "Check which source_id values exist in the local Exergy Ledger database."),
         ("inventory_src", "Give me an inventory of data sources inside the Exergy Ledger SQLite file."),
-        ("which_datasets", "What datasets back the 20,113 records in exergy-ledger?"),
+        ("which_datasets", "What datasets back the 20,124 records in exergy-ledger?"),
         ("source_registry", "Return the list of registered ledger sources with live DB counts."),
     ],
     "exergy-ledger/query_ledger": [

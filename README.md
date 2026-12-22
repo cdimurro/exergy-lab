@@ -21,21 +21,21 @@ scientists, engineers, and coding agents 60 deterministic tools across
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
 **Recommended: install persistently with `uv`.** These commands install the
-`0.6.1` release.
+`0.6.2` release.
 
 ```bash
-uv tool install --python 3.11 "exergy-lab==0.6.1"
+uv tool install --python 3.11 "exergy-lab==0.6.2"
 exergy-lab setup --dry-run
 exergy-lab setup
 exergy-lab doctor --strict
 ```
 
-For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.6.1" setup`.
+For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.6.2" setup`.
 It writes an absolute `uvx` path with version-pinned server arguments, not
 temporary executables from the uv cache. Evicting that cache may require
 downloading packages again. If you move or uninstall uv, rerun setup with the
 new uv location. Python developers can instead run
-`python -m pip install "exergy-lab==0.6.1"` in their persistent environment and use
+`python -m pip install "exergy-lab==0.6.2"` in their persistent environment and use
 `python -m exergy_lab setup` (Windows: `py -m exergy_lab setup` when the launcher
 selects that environment).
 
@@ -57,7 +57,7 @@ config. Optional file/data features are available through `exergy-lab[all]`.
 | :---: | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
 | 1 | [`cdimurro/exergy-factor`](https://github.com/cdimurro/exergy-factor) | [exergyfactor.com](https://exergyfactor.com) | — | — | — | Web | Public notation standard, web calculator, and Exergy Match Meter |
 | 2 | [`cdimurro/quantity-and-quality`](https://github.com/cdimurro/quantity-and-quality) | [`quantity-and-quality`](https://pypi.org/project/quantity-and-quality/) | `quantity_quality` | `quantity-quality` / `quantity-quality-mcp` | **14** | 3.9+ | Deterministic thermodynamic physics kernel (Carnot, matching, separation) |
-| 3 | [`cdimurro/exergy-ledger`](https://github.com/cdimurro/exergy-ledger) | [`exergy-ledger`](https://pypi.org/project/exergy-ledger/) | `exergy_ledger` | `exergy-ledger` / `exergy-ledger-mcp` | **18** | 3.11+ | Unified 3-domain physical-state SQLite database (20,113 rows, explicit `F0` tiers) |
+| 3 | [`cdimurro/exergy-ledger`](https://github.com/cdimurro/exergy-ledger) | [`exergy-ledger`](https://pypi.org/project/exergy-ledger/) | `exergy_ledger` | `exergy-ledger` / `exergy-ledger-mcp` | **18** | 3.11+ | Unified 3-domain physical-state SQLite database (20,124 rows, explicit `F0` tiers) |
 | 4 | [`cdimurro/the-exergy-imperative`](https://github.com/cdimurro/the-exergy-imperative) | [`exergy-imperative`](https://pypi.org/project/exergy-imperative/) | `exergy_imperative` | `exergy` / `exergy-imperative` / `exergy-mcp` | **18** | 3.11+ | Material/pinch/system design optimization, 15 keyless open scientific APIs, 92-element Szargut chemistry, 18 byproduct valorization pathways, circularity, biosphere & economics |
 | 5 | [`cdimurro/information-physics`](https://github.com/cdimurro/information-physics) | [`information-physics`](https://pypi.org/project/information-physics/) | `information_physics` | `information-physics` / `information-physics-mcp` | **10** | 3.9+ | Physical-economic decision engine (evidence audits, commit/check/block case verdicts, what a check is worth, exact MCKP capital allocation, capture-gap audits, decision briefs & sealed decision passports) |
 | **Total** | | | | | **60** | **3.11+** | **All 4 Python packages are published on PyPI and listed in the official MCP Registry (`io.github.cdimurro/*`)** |
@@ -142,7 +142,7 @@ exergy-lab manifest
 exergy-lab doctor                        # Fast local check; does not prove MCP readiness
 exergy-lab doctor --strict               # Actual stdio probes and pinned SQLite verification
 exergy-lab doctor --strict --mode uvx    # Verify the generated uvx launchers
-exergy-lab download-db                   # Dataset v0.4.3, separate from Ledger code 0.5.2
+exergy-lab download-db                   # Ledger dataset v0.5.3 (same record IDs as v0.4.3)
 
 # Instant (<3 ms) trained decision model for 60-tool routing, chains & limitations
 exergy-lab decide "Compare a 900 C gas boiler vs 85 C heat pump for 500 MWh heat"
@@ -176,7 +176,7 @@ exergy-lab mcp-config --format codex
 exergy-lab mcp-config --format opencode
 ```
 
-0.6.1 pins Information Physics 1.2.0, which has ten tools: the six from 0.5.0
+0.6.2 pins Information Physics 1.2.1, which has ten tools: the six from 0.5.0
 (`audit_evidence`, `evaluate_case`, `allocate_portfolio`, `audit_capture_gap`,
 `seal_passport`, `verify_passport`) plus `price_measurement`,
 `rank_measurements`, `value_exergy_match` and `render_decision_brief`. If you
@@ -184,7 +184,8 @@ are coming from 0.4.x, update any custom vMCP manifest or prompt that names an
 old tool (`price_measurement` now takes `{case, channel_id}`).
 
 For an upgrade, back up your client config, run
-`uv tool install --upgrade --python 3.11 "exergy-lab==0.6.1"` and preview setup.
+`uv tool install --upgrade --python 3.11 "exergy-lab==0.6.2"` and preview setup.
+Then run `exergy-lab download-db`, because 0.6.2 uses Ledger dataset v0.5.3.
 Setup preserves comments in VS Code and OpenCode JSONC and leaves unowned
 fields (such as environment settings and disabled states) in place.
 Conflicting transports or customized launch commands are skipped and reported;

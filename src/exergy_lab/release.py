@@ -6,14 +6,14 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 UV_PYTHON = "3.11"
-LEDGER_RELEASE = "v0.4.3"
-LEDGER_SHA256 = "932dfe814c1ce82cb9b66bee95c3bf523a41415c53cf995f808ed1b3a4579775"
-LEDGER_BYTES = 32_448_512
-LEDGER_RECORDS = 20_113
+LEDGER_RELEASE = "v0.5.3"
+LEDGER_SHA256 = "01859890e62ea9a52d982bcdfe1e35617ec8441eab85ce6f7bb9e30098e52bb1"
+LEDGER_BYTES = 32_636_928
+LEDGER_RECORDS = 20_124
 LEDGER_SPEC = "0.2"
 
 
-__version__ = "0.6.1"
+__version__ = "0.6.2"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -91,7 +91,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_server_key="exergy-ledger",
         mcp_command="exergy-ledger-mcp",
         mcp_tool_count=18,
-        version="0.5.2",
+        version="0.5.3",
         role="Unified 3-domain physical-state SQLite database and verifiable RL gym",
     ),
     StackLayer(
@@ -122,7 +122,7 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_server_key="information-physics",
         mcp_command="information-physics-mcp",
         mcp_tool_count=10,
-        version="1.2.0",
+        version="1.2.1",
         role=(
             "Physical-economic decision engine (evidence audits, commit/check/block "
             "case verdicts, prices for checks, exact MCKP capital allocation, "
