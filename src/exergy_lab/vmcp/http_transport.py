@@ -13,6 +13,17 @@ from ..release import __version__
 
 _LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 _MAX_BODY_BYTES = 4 * 1024 * 1024
+_READ_TIMEOUT_SECONDS = 15.0
+
+
+def _is_loopback_origin(origin: str) -> bool:
+    from urllib.parse import urlparse
+
+    parsed = urlparse(origin)
+    return (
+        parsed.scheme in {"http", "https"}
+        and (parsed.hostname or "").lower() in _LOOPBACK_HOSTS
+    )
 
 
 def create_vmcp_http_server(
@@ -21,27 +32,79 @@ def create_vmcp_http_server(
     host: str = "127.0.0.1",
     port: int = 8765,
     auth_token: str | None = None,
+    allowed_origins: tuple[str, ...] = (),
 ) -> ThreadingHTTPServer:
     """Create a ThreadingHTTPServer exposing ``POST /mcp`` and ``GET /health``."""
+    is_loopback = host in _LOOPBACK_HOSTS
+    if not is_loopback and not auth_token:
+        raise ValueError(
+            f"Refusing to bind vMCP HTTP server to non-loopback host {host!r} without auth_token."
+        )
+
+    allowed_origin_set = frozenset(o.rstrip("/") for o in allowed_origins if o.strip())
 
     class _VmcpHttpHandler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
+        timeout = _READ_TIMEOUT_SECONDS
 
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             # Keep stdout/stderr clean unless errors occur.
             return
+
+        def _cors_origin(self) -> str | None:
+            origin = (self.headers.get("Origin") or "").strip().rstrip("/")
+            if not origin:
+                return None
+            if origin in allowed_origin_set:
+                return origin
+            return None
+
+        def _valid_host_and_origin(self) -> bool:
+            if is_loopback:
+                host_hdr = (self.headers.get("Host") or "").strip().lower()
+                bare_host = (
+                    host_hdr.rsplit(":", 1)[0]
+                    if not host_hdr.startswith("[")
+                    else host_hdr.split("]", 1)[0] + "]"
+                )
+                if host_hdr and bare_host not in {
+                    "127.0.0.1",
+                    "localhost",
+                    "[::1]",
+                    "::1",
+                }:
+                    return False
+                origin = (self.headers.get("Origin") or "").strip()
+                if (
+                    origin
+                    and origin.rstrip("/") not in allowed_origin_set
+                    and not _is_loopback_origin(origin)
+                ):
+                    return False
+            else:
+                origin = (self.headers.get("Origin") or "").strip()
+                if origin and origin.rstrip("/") not in allowed_origin_set:
+                    return False
+            return True
+
+        def _send_cors_headers(self) -> None:
+            cors_origin = self._cors_origin()
+            if cors_origin:
+                self.send_header("Access-Control-Allow-Origin", cors_origin)
+                self.send_header("Vary", "Origin")
+                self.send_header(
+                    "Access-Control-Allow-Headers",
+                    "Content-Type, Authorization, Mcp-Session-Id",
+                )
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
 
         def _send_json(self, status: int, payload: Any) -> None:
             body = json.dumps(payload).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Authorization, Mcp-Session-Id",
-            )
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self._send_cors_headers()
             self.end_headers()
             self.wfile.write(body)
 
@@ -54,17 +117,23 @@ def create_vmcp_http_server(
             return hmac.compare_digest(hdr[7:].strip(), auth_token)
 
         def do_OPTIONS(self) -> None:  # noqa: N802
+            if not self._valid_host_and_origin():
+                self.send_response(HTTPStatus.FORBIDDEN)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             self.send_response(HTTPStatus.NO_CONTENT)
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.send_header(
-                "Access-Control-Allow-Headers",
-                "Content-Type, Authorization, Mcp-Session-Id",
-            )
-            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self._send_cors_headers()
             self.send_header("Content-Length", "0")
             self.end_headers()
 
         def do_GET(self) -> None:  # noqa: N802
+            if not self._valid_host_and_origin():
+                self._send_json(
+                    HTTPStatus.FORBIDDEN,
+                    {"ok": False, "error": "Forbidden Host or Origin"},
+                )
+                return
             if self.path.split("?", 1)[0] == "/health":
                 budget = vmcp_server.context_budget()
                 self._send_json(
@@ -86,6 +155,12 @@ def create_vmcp_http_server(
             )
 
         def do_POST(self) -> None:  # noqa: N802
+            if not self._valid_host_and_origin():
+                self._send_json(
+                    HTTPStatus.FORBIDDEN,
+                    {"ok": False, "error": "Forbidden Host or Origin"},
+                )
+                return
             if self.path.split("?", 1)[0] != "/mcp":
                 self._send_json(
                     HTTPStatus.NOT_FOUND,
@@ -157,15 +232,19 @@ def serve_vmcp_http(
     host: str = "127.0.0.1",
     port: int = 8765,
     auth_token: str | None = None,
+    allowed_origins: tuple[str, ...] = (),
 ) -> int:
     """Run the Streamable HTTP vMCP server until interrupted."""
     if host not in _LOOPBACK_HOSTS and not auth_token:
-        print(
-            f"Warning: binding vMCP HTTP to non-loopback host {host!r} without --auth-token.",
-            file=sys.stderr,
+        raise ValueError(
+            f"Refusing to bind vMCP HTTP server to non-loopback host {host!r} without --auth-token."
         )
     httpd = create_vmcp_http_server(
-        vmcp_server, host=host, port=port, auth_token=auth_token
+        vmcp_server,
+        host=host,
+        port=port,
+        auth_token=auth_token,
+        allowed_origins=allowed_origins,
     )
     actual_port = httpd.server_address[1]
     print(
