@@ -76,7 +76,7 @@ Chain the four MCP servers in physical-to-economic order:
   Table pinch analysis, Grand Composite Curve, across-pinch heat pump screening,
   and $\Delta T_{\min}$ exergy-vs-area Pareto sweeps.
 - **System design (`optimize_system_design`)**: Run constrained parametric
-  optimization & sensitivity analysis across 18 Second-Law models (industrial
+  optimization & sensitivity analysis across 30 Second-Law models (industrial
   thermal/power cycles, electrochemical/electronics loops, and synthetic/biofuel
   processes) or Tsatsaronis/Van Gool flowsheet bottleneck diagnosis (`mode="diagnose"`).
 - **Circularity, byproduct valorization & biosphere**: Call

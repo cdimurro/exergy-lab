@@ -42,16 +42,16 @@ def test_release_and_setup_share_exact_versions(tmp_path, durable_uvx):
     assert (
         release["umbrella"]
         == f"exergy-lab=={package['version']}"
-        == "exergy-lab==0.4.0"
+        == "exergy-lab==0.4.1"
     )
     assert (
         package["dependencies"]
         == [layer.requirement for layer in PYTHON_LAYERS]
         == [
-            "quantity-and-quality[fluids]==0.15.0",
-            "exergy-ledger==0.5.0",
-            "exergy-imperative==0.12.0",
-            "information-physics==0.3.0",
+            "quantity-and-quality[fluids]==0.15.1",
+            "exergy-ledger==0.5.1",
+            "exergy-imperative==0.12.1",
+            "information-physics==0.4.1",
         ]
     )
     assert release["ledger_data"]["release"] == "v0.4.3"
@@ -76,13 +76,13 @@ def test_release_and_setup_share_exact_versions(tmp_path, durable_uvx):
         "install",
         "--python",
         "3.11",
-        "exergy-lab==0.4.0",
+        "exergy-lab==0.4.1",
     ]
     assert release["uvx_setup"] == [
         "uvx",
         "--python",
         "3.11",
-        "exergy-lab==0.4.0",
+        "exergy-lab==0.4.1",
         "setup",
     ]
     assert release["permissions"]["mcp_workflow_output"] == "in_response_only"

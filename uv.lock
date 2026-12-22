@@ -503,14 +503,14 @@ wheels = [
 
 [[package]]
 name = "exergy-imperative"
-version = "0.11.2"
+version = "0.12.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/5e/1e/bd09077d03fe67f00105ce0ec31caee67d3aa9af3802b5c4ec65b7b0c32a/exergy_imperative-0.11.2.tar.gz", hash = "sha256:40f784d92cf3df80228bdaf5b0831b13f09c4e83b27dd9e45b73cb525e67e289", size = 424171, upload-time = "2026-12-15T21:30:23.117Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/46/6e/cf855d03fbb345b3fc618d1a4a4093423707400429a43e0384f76fbd9cfa/exergy_imperative-0.12.1.tar.gz", hash = "sha256:63e981afed5b181b10df5040fdef0d7fb285afd69738a1c54049c02cc96347e1", size = 438256, upload-time = "2026-12-22T18:46:08.549Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/ba/b3/872040abac7af430049118c7e4f732e7668bb76b3aa1431d46adc446f9a8/exergy_imperative-0.11.2-py3-none-any.whl", hash = "sha256:70aa0eeda9ab5baf9990f65cb6d2923302b2f24a8734509d7a9cc556eb4184d9", size = 387160, upload-time = "2026-12-15T21:30:21.603Z" },
+    { url = "https://files.pythonhosted.org/packages/57/74/20e4e30da17bbfb952c7e1a7ca39228bacda894c37cec87a4f8de0b394c5/exergy_imperative-0.12.1-py3-none-any.whl", hash = "sha256:3549d89b16623c4144a4e0b48a4aa365b3031bb63859aadecda70ede87c407cd", size = 400881, upload-time = "2026-12-22T18:46:07.088Z" },
 ]
 
 [package.optional-dependencies]
@@ -527,7 +527,7 @@ all = [
 
 [[package]]
 name = "exergy-lab"
-version = "0.3.7"
+version = "0.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "exergy-imperative" },
@@ -559,19 +559,19 @@ mcp = [
 [package.metadata]
 requires-dist = [
     { name = "build", marker = "extra == 'dev'", specifier = ">=1.2" },
-    { name = "exergy-imperative", specifier = "==0.11.2" },
-    { name = "exergy-imperative", extras = ["all"], marker = "extra == 'all'", specifier = "==0.11.2" },
-    { name = "exergy-imperative", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.11.2" },
-    { name = "exergy-ledger", specifier = "==0.4.5" },
-    { name = "exergy-ledger", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.4.5" },
-    { name = "exergy-ledger", extras = ["parquet", "excel", "mcp", "fluids"], marker = "extra == 'all'", specifier = "==0.4.5" },
-    { name = "information-physics", specifier = "==0.2.3" },
-    { name = "information-physics", marker = "extra == 'all'", specifier = "==0.2.3" },
-    { name = "information-physics", marker = "extra == 'mcp'", specifier = "==0.2.3" },
+    { name = "exergy-imperative", specifier = "==0.12.1" },
+    { name = "exergy-imperative", extras = ["all"], marker = "extra == 'all'", specifier = "==0.12.1" },
+    { name = "exergy-imperative", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.12.1" },
+    { name = "exergy-ledger", specifier = "==0.5.1" },
+    { name = "exergy-ledger", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.5.1" },
+    { name = "exergy-ledger", extras = ["parquet", "excel", "mcp", "fluids"], marker = "extra == 'all'", specifier = "==0.5.1" },
+    { name = "information-physics", specifier = "==0.4.1" },
+    { name = "information-physics", marker = "extra == 'all'", specifier = "==0.4.1" },
+    { name = "information-physics", marker = "extra == 'mcp'", specifier = "==0.4.1" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0" },
-    { name = "quantity-and-quality", extras = ["all"], marker = "extra == 'all'", specifier = "==0.14.4" },
-    { name = "quantity-and-quality", extras = ["fluids"], specifier = "==0.14.4" },
-    { name = "quantity-and-quality", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.14.4" },
+    { name = "quantity-and-quality", extras = ["all"], marker = "extra == 'all'", specifier = "==0.15.1" },
+    { name = "quantity-and-quality", extras = ["fluids"], specifier = "==0.15.1" },
+    { name = "quantity-and-quality", extras = ["mcp"], marker = "extra == 'mcp'", specifier = "==0.15.1" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.12" },
     { name = "twine", marker = "extra == 'dev'", specifier = ">=5.0" },
 ]
@@ -579,11 +579,11 @@ provides-extras = ["mcp", "all", "dev"]
 
 [[package]]
 name = "exergy-ledger"
-version = "0.4.5"
+version = "0.5.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/83/83/7db2a461499681081a47dce25518fb5784d81e6f9af2244d27edc6250e4c/exergy_ledger-0.4.5.tar.gz", hash = "sha256:50d377b765eea0760f5a9dc0d1c8558fad482f868db7b6dc9c75b85e96f4b6d3", size = 265235, upload-time = "2026-12-15T20:12:11.262Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ac/ef/c43f3893e391459c723de1b49b773ab2a7ef4a006400471541ce2992af63/exergy_ledger-0.5.1.tar.gz", hash = "sha256:44ca6b6833bb23b5f9c301e5453a7d72ff3d185b192d9d2e90b406f5efb7d885", size = 275737, upload-time = "2026-12-22T17:03:09.82Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c7/21/e74a47c10428e3cdec31c3ccb59fd172d91457ccaa851cf87b30aadbad95/exergy_ledger-0.4.5-py3-none-any.whl", hash = "sha256:0efa274f40397e1a1b364cf3a6747bfbfb64621acf360f28c5089c80f70551fd", size = 251964, upload-time = "2026-12-15T20:12:09.982Z" },
+    { url = "https://files.pythonhosted.org/packages/8a/43/5ef4ac236f3554e5f1977bf3681626894dab24470dec256e91fbfeca0975/exergy_ledger-0.5.1-py3-none-any.whl", hash = "sha256:e653a4e6f2bbd66c3f1566bf42ea20b5c807fd55b2ce3cbe0ccdc0e8cb2fab92", size = 263392, upload-time = "2026-12-22T17:03:08.622Z" },
 ]
 
 [package.optional-dependencies]
@@ -801,11 +801,11 @@ wheels = [
 
 [[package]]
 name = "information-physics"
-version = "0.2.3"
+version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/16/66/eca5f20430de9051ed2f315ff747e70f6c29d04b75ba92937d8a82469b75/information_physics-0.2.3.tar.gz", hash = "sha256:d91057ca1af02e3f1c825943417d8f6e2f05245c83a83294a800e51221a55241", size = 114580, upload-time = "2026-12-15T20:12:02.023Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bf/ef/27cedc0035d3fa2bb8a1377b46e56fd733d5536e7cd222254706ed0480fd/information_physics-0.4.1.tar.gz", hash = "sha256:059c094c6211c4f23db6b94e8e440eca8f7b59a63b11a5dd2a60ab7e70a22882", size = 122083, upload-time = "2026-12-21T20:46:48.305Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f9/72/6683db6282a31476ad1e85c70757d4a30bfb8f095042a1971a1d1e2ed8fb/information_physics-0.2.3-py3-none-any.whl", hash = "sha256:3b09d792e5d7909b8d0ab4dbbcaac1b25fbb5d112494533e2ccc882afe173a9e", size = 104514, upload-time = "2026-12-15T20:12:00.512Z" },
+    { url = "https://files.pythonhosted.org/packages/77/6c/132d00f8717da26d4bfe6a8d45ed0908820a59b4e9085d16b5aad064e21d/information_physics-0.4.1-py3-none-any.whl", hash = "sha256:f559d2e5b7c15a0e6a4eb40563b54b29d0026f0e17328942b514961bf9c0d39a", size = 111248, upload-time = "2026-12-21T20:46:47.095Z" },
 ]
 
 [[package]]
@@ -1851,11 +1851,11 @@ wheels = [
 
 [[package]]
 name = "quantity-and-quality"
-version = "0.14.4"
+version = "0.15.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/86/e6/96fff139c03c32e75ec79b61221576bd344ac0efa23bb0db19686af23d24/quantity_and_quality-0.14.4.tar.gz", hash = "sha256:de1403feccdd257b84739e036cb6a1b48e59c5beff380bdcb2c5b3cdb858fefb", size = 668639, upload-time = "2026-12-15T20:12:26.1Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8f/ce/6b03bc7d7ac5ff21bdb043cfeae54edbc289b9533a475a25035b407441d3/quantity_and_quality-0.15.1.tar.gz", hash = "sha256:9fb52a039e1e457be2efe94006ea7c990a40fafa88a826bf0a2565989f75ff7c", size = 678668, upload-time = "2026-12-22T17:04:29.433Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9b/76/ff8e0088647e195e4a55e72733714676237c9439f902ae99452c1ad6de36/quantity_and_quality-0.14.4-py3-none-any.whl", hash = "sha256:7dc0689411b579ec64a4d097945a94bb82aacc80882fd18830cc014613030a2e", size = 161197, upload-time = "2026-12-15T20:12:24.509Z" },
+    { url = "https://files.pythonhosted.org/packages/0e/0e/6ac0d895838d59382eb08e44e93275f5e6638afefe5d5b5f4d3aed14fa9e/quantity_and_quality-0.15.1-py3-none-any.whl", hash = "sha256:4c28c578ec1654b6735ddb030cdb6e67b786d367b95d2f8f4251ad83422b009d", size = 169233, upload-time = "2026-12-22T17:04:28.22Z" },
 ]
 
 [package.optional-dependencies]

@@ -25,9 +25,8 @@
       "latency_class": "coolprop_ms",
       "typical_latency_ms": 15,
       "network_behavior": "offline",
-      "valid_domain": "Real-fluid states (IF97::Water, R134a, CO2, NH3, Nitrogen, Air) given (T,P), (T,Q), or (P,Q), plus electricity, fuel, mechanical, and heat streams.",
+      "valid_domain": "Real-fluid states (IF97::Water, R134a, CO2, NH3, Nitrogen, Air, and mixtures) via native 2-of-6 state pairs ((T,P), (T,Q), (P,Q), (P,h), (P,s), (h,s), (T,s)), HAPropsSI humid_air psychrometrics, isentropic components (turbine/compressor/pump/valve), plus electricity, fuel, mechanical, and heat streams.",
       "limitations": [
-        "Accepts (T,P), (T,Q), or (P,Q) fluid states only; does NOT accept (P,h), (P,s), or (h,s) directly \u2014 for a single throttling (P,h) or turbine (P,s) exit, use 2-3 secant (T_guess, P2) calls with local script interpolation instead of blind bisection.",
         "Uses CoolProp real-fluid EOS, NOT constant-cp textbook ideal gas; do not substitute for problems specifying fixed cp/k/R ideal-gas assumptions.",
         "Returns enthalpy/entropy/exergy in metadata (enthalpy_kj_kg, entropy_kj_kg_k), not a canonical phase-region string (e.g. 'superheated vapor')."
       ],
@@ -157,7 +156,13 @@
         "exergy-ledger/verify_notation"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "quantity": 100.0,
+        "unit": "MWh_th",
+        "exergy_factor": 0.17,
+        "reference": "Th = 80 C, T0 = 20 C"
+      }
     },
     {
       "tool_id": "quantity-and-quality/thermal_exergy",
@@ -173,7 +178,8 @@
       ],
       "optional_args": [
         "sink_c",
-        "unit"
+        "unit",
+        "return_c"
       ],
       "accuracy_class": "exact_thermodynamic",
       "accuracy_notes": "Exact Carnot thermal exergy factor fx = 1 - T0/Ts (Kelvin) at canonical T0 = 20.0 C (293.15 K) unless sink_c is overridden.",
@@ -224,7 +230,8 @@
         "ambient_sink_c"
       ],
       "optional_args": [
-        "unit"
+        "unit",
+        "return_c"
       ],
       "accuracy_class": "exact_thermodynamic",
       "accuracy_notes": "Exact sub-ambient Carnot cooling exergy factor fx = (T0/Tc) - 1 in Kelvin.",
@@ -286,7 +293,8 @@
         "quantity-and-quality/registry"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {}
     },
     {
       "tool_id": "quantity-and-quality/assess_exergy_match",
@@ -406,13 +414,18 @@
       "category": "separation_circularity",
       "summary": "Ideal minimum separation work in MWh_ex per tonne of recovered species.",
       "description": "Ideal minimum separation work in MWh_ex per tonne of recovered species.",
-      "required_args": [
-        "target_mole_fraction",
-        "molar_mass_g_per_mol"
-      ],
+      "required_args": [],
       "optional_args": [
+        "target_mole_fraction",
+        "molar_mass_g_per_mol",
         "recovery_fraction",
-        "sink_c"
+        "sink_c",
+        "target_mass_fraction",
+        "matrix_molar_mass_g_per_mol",
+        "feed_mole_fractions",
+        "full_separation",
+        "activity_coefficient",
+        "second_law_efficiency"
       ],
       "accuracy_class": "exact_thermodynamic",
       "accuracy_notes": "Exact full binary Gibbs ideal minimum separation work (including both target and gangue/solvent entropy terms) in MWh_ex/t.",
@@ -438,7 +451,12 @@
           "sink_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "target_mole_fraction": 0.01,
+        "molar_mass_g_per_mol": 63.546,
+        "sink_c": 20.0
+      }
     },
     {
       "tool_id": "quantity-and-quality/circularity_exergy_advantage",
@@ -448,15 +466,18 @@
       "category": "separation_circularity",
       "summary": "Compare minimum exergy for virgin ore versus secondary feedstock recovery.",
       "description": "Compare minimum exergy for virgin ore versus secondary feedstock recovery.",
-      "required_args": [
+      "required_args": [],
+      "optional_args": [
         "virgin_mole_fraction",
         "secondary_mole_fraction",
-        "molar_mass_g_per_mol"
-      ],
-      "optional_args": [
+        "molar_mass_g_per_mol",
         "reduction_gibbs_mj_per_kg",
         "secondary_needs_reduction",
-        "sink_c"
+        "sink_c",
+        "virgin_mass_fraction",
+        "secondary_mass_fraction",
+        "matrix_molar_mass_g_per_mol",
+        "second_law_efficiency"
       ],
       "accuracy_class": "exact_thermodynamic",
       "accuracy_notes": "Exact binary Gibbs separation + chemical reduction Gibbs exergy delta comparing virgin ore vs. secondary scrap.",
@@ -481,7 +502,13 @@
           "sink_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "virgin_mole_fraction": 0.005,
+        "secondary_mole_fraction": 0.85,
+        "molar_mass_g_per_mol": 63.546,
+        "sink_c": 20.0
+      }
     },
     {
       "tool_id": "quantity-and-quality/registry",
@@ -510,7 +537,8 @@
         "exergy-ledger/verify_notation"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {}
     },
     {
       "tool_id": "quantity-and-quality/tiers",
@@ -539,7 +567,8 @@
         "exergy-ledger/resolve_temperature_state"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {}
     },
     {
       "tool_id": "quantity-and-quality/reference_examples",
@@ -570,7 +599,8 @@
         "quantity-and-quality/reference_example"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {}
     },
     {
       "tool_id": "quantity-and-quality/reference_example",
@@ -600,7 +630,10 @@
         "quantity-and-quality/reference_examples"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "reference_id": "electricity-delivered"
+      }
     },
     {
       "tool_id": "exergy-ledger/list_sources",
@@ -629,7 +662,8 @@
         "exergy-ledger/query_ledger"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {}
     },
     {
       "tool_id": "exergy-ledger/query_ledger",
@@ -665,7 +699,7 @@
       "valid_domain": "Fetching individual physical-state records by record_id, geo_code, sector_code, carrier, source_id, or fidelity_tier.",
       "limitations": [
         "Returns raw rows (not de-duplicated totals); use summarize_ledger with scope='global_reconciled' or 'canonical_leaf' for aggregates to avoid double-counting.",
-        "F0 rows have temperature_basis='not_stated' and null fx \u2014 NEVER invent a temperature to compute point exergy.",
+        "F0 rows have temperature_basis='not_stated' and null fx — NEVER invent a temperature to compute point exergy.",
         "Keep evidence_class='empirical' strictly separate from 'reference_calculation'."
       ],
       "common_pitfalls": [
@@ -723,7 +757,10 @@
         "quantity-and-quality/account_energy"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "limit": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/find_electrification_opportunities",
@@ -764,7 +801,11 @@
           "max_temp_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "max_temp_c": 150.0,
+        "limit": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/recompute_t0_preview",
@@ -780,7 +821,8 @@
         "geo_code",
         "source_id",
         "include_reference",
-        "limit"
+        "limit",
+        "climate_profile"
       ],
       "accuracy_class": "exact_thermodynamic",
       "accuracy_notes": "In-memory dead-state T0 sensitivity recomputation over ledger rows without mutating SQLite.",
@@ -803,7 +845,11 @@
           "sink_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "sink_c": 25.0,
+        "limit": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/verify_notation",
@@ -834,7 +880,10 @@
         "quantity-and-quality/registry"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "notation": "100 MWh_th, fx = 0.17 [Th = 80 C, T0 = 20 C]"
+      }
     },
     {
       "tool_id": "exergy-ledger/resolve_temperature_state",
@@ -948,7 +997,11 @@
           "max_temp_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "max_temp_c": 150.0,
+        "limit": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/get_blindness_index",
@@ -981,7 +1034,10 @@
         "information-physics/price_measurement"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "top_n": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/match_symbiosis",
@@ -1022,7 +1078,10 @@
           "sink_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "limit": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/screen_thermal_storage",
@@ -1060,7 +1119,15 @@
           "sink_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "storage_temps_c": [
+          90.0,
+          300.0,
+          600.0
+        ],
+        "sink_c": 20.0
+      }
     },
     {
       "tool_id": "exergy-ledger/run_exergy_benchmark",
@@ -1088,7 +1155,8 @@
         "exergy-ledger/describe_ledger"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {}
     },
     {
       "tool_id": "exergy-ledger/describe_ledger",
@@ -1117,7 +1185,8 @@
         "exergy-ledger/query_ledger"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {}
     },
     {
       "tool_id": "exergy-ledger/summarize_ledger",
@@ -1196,7 +1265,10 @@
         "quantity-and-quality/circularity_exergy_advantage"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "limit": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/query_biosphere_restoration",
@@ -1228,7 +1300,10 @@
         "exergy-imperative/screen_restoration_option_tool"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "limit": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/query_exergy_mismatch",
@@ -1260,7 +1335,11 @@
         "exergy-imperative/optimize_exergy_matching_tool"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "max_fx": 0.35,
+        "limit": 5
+      }
     },
     {
       "tool_id": "exergy-ledger/evaluate_accounting_case",
@@ -1308,7 +1387,14 @@
           "horizon_years"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "mode": "delivered_service_cost",
+        "price_per_input_unit": 40.0,
+        "input_unit": "MWh",
+        "efficiency_or_cop": 0.85,
+        "annual_service_mwh": 1000.0
+      }
     },
     {
       "tool_id": "exergy-imperative/calculate_exergy",
@@ -1350,7 +1436,14 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "inputs": {
+          "technology": "natural-gas-boiler",
+          "energy": 100.0
+        },
+        "mode": "execute"
+      }
     },
     {
       "tool_id": "exergy-imperative/assess_process",
@@ -1392,7 +1485,15 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "inputs": {
+          "template": "compressed air",
+          "energy": 1000.0,
+          "country": "USA"
+        },
+        "mode": "execute"
+      }
     },
     {
       "tool_id": "exergy-imperative/screen_impacts",
@@ -1433,7 +1534,14 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "inputs": {
+          "carrier": "natural gas",
+          "energy": 1000.0
+        },
+        "mode": "execute"
+      }
     },
     {
       "tool_id": "exergy-imperative/estimate_public_health_benefits",
@@ -1475,7 +1583,15 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "inputs": {
+          "region": "Rocky Mountains",
+          "project_type": "Uniform EE",
+          "energy": 1000.0
+        },
+        "mode": "execute"
+      }
     },
     {
       "tool_id": "exergy-imperative/evaluate_project_economics",
@@ -1516,7 +1632,17 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "inputs": {
+          "capital_cost": 100000.0,
+          "annual_energy_savings_mwh": 500.0,
+          "energy_price_per_mwh": 60.0,
+          "project_life_years": 10,
+          "discount_rate": 0.07
+        },
+        "mode": "execute"
+      }
     },
     {
       "tool_id": "exergy-imperative/analyze_system",
@@ -1557,7 +1683,40 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "inputs": {
+          "name": "motor-drive",
+          "components": [
+            {
+              "id": "drive",
+              "kind": "converter"
+            }
+          ],
+          "flows": [
+            {
+              "id": "in",
+              "energy": 100.0,
+              "target": "drive",
+              "carrier": "electricity"
+            },
+            {
+              "id": "out",
+              "energy": 85.0,
+              "source": "drive",
+              "carrier": "shaft-work"
+            },
+            {
+              "id": "loss",
+              "energy": 15.0,
+              "exergy": 0.0,
+              "source": "drive",
+              "role": "loss"
+            }
+          ]
+        },
+        "mode": "execute"
+      }
     },
     {
       "tool_id": "exergy-imperative/analyze_material_balance",
@@ -1598,7 +1757,42 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "inputs": {
+          "name": "dryer-balance",
+          "components": [
+            {
+              "id": "dryer",
+              "kind": "converter"
+            }
+          ],
+          "streams": [
+            {
+              "id": "wet_feed",
+              "material": "wet_solids",
+              "mass": 100.0,
+              "unit": "kg",
+              "target": "dryer"
+            },
+            {
+              "id": "dry_product",
+              "material": "dry_solids",
+              "mass": 80.0,
+              "unit": "kg",
+              "source": "dryer"
+            },
+            {
+              "id": "vapor",
+              "material": "water_vapor",
+              "mass": 20.0,
+              "unit": "kg",
+              "source": "dryer"
+            }
+          ]
+        },
+        "mode": "execute"
+      }
     },
     {
       "tool_id": "exergy-imperative/capabilities",
@@ -1627,7 +1821,8 @@
         "exergy-imperative/run_workflow"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {}
     },
     {
       "tool_id": "exergy-imperative/run_workflow",
@@ -1671,7 +1866,18 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "recipe": {
+          "schema_version": "1.0",
+          "workflow": "assessment",
+          "mode": "dry-run",
+          "inputs": {
+            "technology": "air-source-heat-pump",
+            "energy": 100.0
+          }
+        }
+      }
     },
     {
       "tool_id": "exergy-imperative/inspect_catalog",
@@ -1709,7 +1915,7 @@
       "network_behavior": "optional_live_cache",
       "valid_domain": "Inspecting bundled catalogs (kind='profiles'|'materials'|'system_models'|'byproducts'|'open_sources'|'search') OR fetching live data (kind='live_lookup') from Materials Project, JARVIS-DFT, MC3D, NOMAD, PubChem, NASA POWER, Open-Meteo, PVGIS, USGS, EPA TRI/GHGRP, Energy-Charts, UK Carbon Intensity, World Bank, OpenAlex.",
       "limitations": [
-        "kind='live_lookup' makes external network requests and writes local disk cache when use_cache=true \u2014 NEVER send private/confidential facility data in live_lookup queries.",
+        "kind='live_lookup' makes external network requests and writes local disk cache when use_cache=true — NEVER send private/confidential facility data in live_lookup queries.",
         "External APIs may rate-limit or be unreachable offline; check open_sources first."
       ],
       "common_pitfalls": [
@@ -1757,7 +1963,7 @@
       "network_behavior": "offline",
       "valid_domain": "Comparing and ranking multiple supply technologies (heat pump, gas boiler, CHP, solar thermal, district heat, resistance) for a specified thermal demand.",
       "limitations": [
-        "Thermodynamic ranking only (does not optimize CAPEX under capital budgets \u2014 chain into information-physics/evaluate_decision_policy).",
+        "Thermodynamic ranking only (does not optimize CAPEX under capital budgets — chain into information-physics/evaluate_decision_policy).",
         "Requires known demand_temp_c (do not invent temperature for F0 blind rows)."
       ],
       "common_pitfalls": [
@@ -1927,7 +2133,12 @@
           "ambient_temp_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "thermal_reject_mwh": 500.0,
+        "reject_temp_c": 45.0,
+        "co2_emitted_tonnes": 100.0
+      }
     },
     {
       "tool_id": "exergy-imperative/screen_restoration_option_tool",
@@ -1972,7 +2183,14 @@
           "ambient_temp_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "intervention_type": "direct_air_capture",
+        "target_quantity": 1000.0,
+        "theoretical_min_mwh_ex_per_unit": 0.14,
+        "empirical_mwh_ex_per_unit": 1.5,
+        "unit_label": "tCO2"
+      }
     },
     {
       "tool_id": "exergy-imperative/evaluate_stranded_asset_tool",
@@ -2017,7 +2235,13 @@
           "retirement_years"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "capital_cost": 1000000.0,
+        "commissioning_year": 2020,
+        "planned_life_years": 20,
+        "retirement_year": 2030
+      }
     },
     {
       "tool_id": "exergy-imperative/optimize_material_design",
@@ -2215,20 +2439,21 @@
       "summary": "PRIMARY DECISION ENGINE: Given competing real-world actions, predicted outcomes across uncertain worlds (in currency and MWh_ex), named non-compensatory guardrails, and optional checks, return ACT_NOW, CHECK_FIRST (with exact signal-by-signal action playbook), DO_NOT_ACT, or BLOCKED_BY_GUARDRAIL before committing capital.",
       "description": "PRIMARY DECISION ENGINE: Given competing real-world actions, predicted outcomes across uncertain worlds (in currency and MWh_ex), named non-compensatory guardrails, and optional checks, return ACT_NOW, CHECK_FIRST (with exact signal-by-signal action playbook), DO_NOT_ACT, or BLOCKED_BY_GUARDRAIL before committing capital. Set unresolved permit or safety approval to null in case_guardrails. An imperfect inspection is not approval. Do not invent probabilities, costs, or payoff estimates as facts; report missing evidence and treat the result as screening, not clearance.",
       "required_args": [
-        "worlds",
         "options"
       ],
       "optional_args": [
-        "case_guardrails",
         "case_id",
-        "checks",
-        "currency",
-        "current_channel",
-        "current_fidelity",
-        "horizon_label",
-        "sink_c",
         "title",
-        "verified_fidelity"
+        "currency",
+        "sink_c",
+        "horizon_label",
+        "current_fidelity",
+        "verified_fidelity",
+        "case_guardrails",
+        "worlds",
+        "checks",
+        "current_channel",
+        "continuous_prior"
       ],
       "accuracy_class": "exact_combinatorial",
       "accuracy_notes": "Exact Bayesian expected-value / EVSI contingency policy engine with non-compensatory safety/permit guardrails (returns act_now, check_first, do_not_act, or blocked_by_guardrail).",
@@ -2238,7 +2463,7 @@
       "valid_domain": "Single-project real-world capital decisions under physical uncertainty (e.g., F0 worlds), competing options, optional pre-commitment sensors/audits, and hard safety/regulatory guardrails.",
       "limitations": [
         "financial_payoff_by_world must be GROSS payoff before upfront_cost_currency (passing net payoff double-subtracts capex).",
-        "Any guardrail that is false OR null (unresolved permit/safety approval) blocks admissibility \u2014 NEVER set an unverified guardrail to true.",
+        "Any guardrail that is false OR null (unresolved permit/safety approval) blocks admissibility — NEVER set an unverified guardrail to true.",
         "Decision screening only, NOT autonomous spending or engineering clearance; render decision_record.display verbatim first."
       ],
       "common_pitfalls": [
@@ -2327,10 +2552,12 @@
       ],
       "optional_args": [
         "budget_currency",
-        "capital_basis",
         "max_projects",
+        "capital_basis",
+        "work_budget_units",
         "optimizer",
-        "work_budget_units"
+        "discount_rate",
+        "periods"
       ],
       "accuracy_class": "exact_combinatorial",
       "accuracy_notes": "Exact Multiple-Choice Knapsack (MCKP) capital allocator jointly selecting act_now tiers and check_first playbooks while quarantining guardrail-blocked projects.",
@@ -2414,21 +2641,22 @@
       "summary": "Quantify the cost of physical data blindness (MWh_ex, MJ/K, nats, and real money), rank candidate sensors/meters/audits by net $ VoI, ROI, payback, and break-even $/MWh_ex, and emit non-compensatory status-quo vs.",
       "description": "Quantify the cost of physical data blindness (MWh_ex, MJ/K, nats, and real money), rank candidate sensors/meters/audits by net $ VoI, ROI, payback, and break-even $/MWh_ex, and emit non-compensatory status-quo vs. measured accounts.",
       "required_args": [
-        "worlds",
         "candidate_measurements",
         "exergy_price_per_mwh_ex"
       ],
       "optional_args": [
-        "affected_party",
         "case_id",
-        "currency",
+        "title",
+        "worlds",
+        "continuous_prior",
         "current_channel",
-        "current_fidelity",
-        "guardrails",
-        "horizon_label",
-        "measured_fidelity",
+        "currency",
         "sink_c",
-        "title"
+        "affected_party",
+        "current_fidelity",
+        "measured_fidelity",
+        "horizon_label",
+        "guardrails"
       ],
       "accuracy_class": "exact_combinatorial",
       "accuracy_notes": "Exact Value of Information (EVPI/EVSI in MWh_ex, MJ/K, nats, and currency), ROI, payback, and break-even $/MWh_ex for candidate sensors/meters/audits.",
@@ -2508,8 +2736,8 @@
       "optional_args": [
         "budget_currency",
         "max_deployments",
-        "optimizer",
-        "work_budget_units"
+        "work_budget_units",
+        "optimizer"
       ],
       "accuracy_class": "exact_combinatorial",
       "accuracy_notes": "Exact MCKP allocation of an instrumentation/audit budget across multiple blind physical assets with Value of Computation.",
@@ -2546,7 +2774,40 @@
           }
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "budget_currency": 15000.0,
+        "cases": [
+          {
+            "case_id": "steam-header-1",
+            "title": "Steam header sensor",
+            "exergy_price_per_mwh_ex": 85.0,
+            "worlds": [
+              {
+                "id": "low",
+                "description": "180 C",
+                "value": 180.0,
+                "probability": 0.5,
+                "exergy_destroyed_mwh": 120.0
+              },
+              {
+                "id": "high",
+                "description": "320 C",
+                "value": 320.0,
+                "probability": 0.5,
+                "exergy_destroyed_mwh": 300.0
+              }
+            ],
+            "candidate_measurements": [
+              {
+                "id": "thermocouple",
+                "accuracy": 0.95,
+                "cost": 3000.0
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "tool_id": "information-physics/evaluate_resource_bounded_identifiability",
@@ -2564,13 +2825,13 @@
         "authorized_budget_units"
       ],
       "optional_args": [
-        "affected_party",
         "case_id",
-        "currency",
-        "fidelity_tier",
-        "guardrails",
         "relation",
-        "sink_c"
+        "currency",
+        "sink_c",
+        "affected_party",
+        "fidelity_tier",
+        "guardrails"
       ],
       "accuracy_class": "exact_combinatorial",
       "accuracy_notes": "Exact audit of whether a claim and its guardrails become identified within an integer compute budget B*, pricing compute cost, MWh_ex, and net Value of Computation (VoC).",
@@ -2610,7 +2871,58 @@
           "sink_c"
         ]
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "claim": "exergy savings >= 100 MWh_ex",
+        "threshold": 100.0,
+        "authorized_budget_units": 100,
+        "worlds": [
+          {
+            "id": "low",
+            "description": "below target",
+            "value": 60.0,
+            "probability": 0.4,
+            "protected_requirement_met": true
+          },
+          {
+            "id": "high",
+            "description": "above target",
+            "value": 150.0,
+            "probability": 0.6,
+            "protected_requirement_met": true
+          }
+        ],
+        "budget_steps": [
+          {
+            "budget_units": 10,
+            "channel": {
+              "id": "coarse",
+              "matrix": {
+                "low": {
+                  "s0": 1.0
+                },
+                "high": {
+                  "s0": 1.0
+                }
+              }
+            }
+          },
+          {
+            "budget_units": 80,
+            "channel": {
+              "id": "exact",
+              "matrix": {
+                "low": {
+                  "s_low": 1.0
+                },
+                "high": {
+                  "s_high": 1.0
+                }
+              }
+            }
+          }
+        ]
+      }
     },
     {
       "tool_id": "information-physics/evaluate_channel_identification",
@@ -2654,7 +2966,56 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "claim": "net benefit >= 50",
+        "threshold": 50.0,
+        "worlds": [
+          {
+            "id": "w_low",
+            "description": "low state",
+            "value": 20.0,
+            "probability": 0.5,
+            "protected_requirement_met": true
+          },
+          {
+            "id": "w_high",
+            "description": "high state",
+            "value": 100.0,
+            "probability": 0.5,
+            "protected_requirement_met": true
+          }
+        ],
+        "channels": [
+          {
+            "id": "blind",
+            "matrix": {
+              "w_low": {
+                "u": 1.0
+              },
+              "w_high": {
+                "u": 1.0
+              }
+            },
+            "cost": 0.0
+          },
+          {
+            "id": "meter",
+            "matrix": {
+              "w_low": {
+                "lo": 0.95,
+                "hi": 0.05
+              },
+              "w_high": {
+                "lo": 0.05,
+                "hi": 0.95
+              }
+            },
+            "cost": 5.0
+          }
+        ],
+        "current_channel_id": "blind"
+      }
     },
     {
       "tool_id": "information-physics/compute_channel_projection",
@@ -2686,7 +3047,30 @@
         "information-physics/evaluate_channel_identification"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "p": {
+          "w_low": 0.8,
+          "w_high": 0.2
+        },
+        "q": {
+          "w_low": 0.2,
+          "w_high": 0.8
+        },
+        "channel": {
+          "id": "noisy_meter",
+          "matrix": {
+            "w_low": {
+              "lo": 0.85,
+              "hi": 0.15
+            },
+            "w_high": {
+              "lo": 0.15,
+              "hi": 0.85
+            }
+          }
+        }
+      }
     },
     {
       "tool_id": "information-physics/build_real_value_account",
@@ -2704,12 +3088,12 @@
         "fidelity_tier"
       ],
       "optional_args": [
+        "unit",
         "currency",
         "dimensions",
-        "guardrails",
-        "notes",
         "protected_threshold_met",
-        "unit"
+        "guardrails",
+        "notes"
       ],
       "accuracy_class": "exact_combinatorial",
       "accuracy_notes": "Exact non-compensatory per-party Physical-Economic Account separating currency, physical exergy/entropy, affected parties, and named guardrails.",
@@ -2743,7 +3127,22 @@
           ]
         }
       },
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "id": "retrofit-operator",
+        "label": "Heat pump retrofit operator account",
+        "account_type": "intervention_change",
+        "affected_party": "facility_operator",
+        "fidelity_tier": "F2",
+        "currency": "USD",
+        "dimensions": {
+          "financial_cash_flow": 50000.0,
+          "exergy_destruction_avoided_mwh_ex": 120.0
+        },
+        "guardrails": {
+          "safety_limit_verified": true
+        }
+      }
     },
     {
       "tool_id": "information-physics/export_value_case",
@@ -2759,8 +3158,8 @@
       ],
       "optional_args": [
         "accounts",
-        "exergy_value_of_information",
         "identification",
+        "exergy_value_of_information",
         "provenance"
       ],
       "accuracy_class": "exact_combinatorial",
@@ -2770,7 +3169,7 @@
       "network_behavior": "offline",
       "valid_domain": "Sealing a completed multi-layer Exergy Lab analysis (accounts, VoI, identification, provenance) into an auditable SHA-256 passport.",
       "limitations": [
-        "Seals data integrity only \u2014 explicitly does NOT certify empirical field truth, regulatory compliance, or spending approval."
+        "Seals data integrity only — explicitly does NOT certify empirical field truth, regulatory compliance, or spending approval."
       ],
       "common_pitfalls": [
         "Presenting a sealed SHA-256 passport as regulatory or engineering certification."
@@ -2780,7 +3179,12 @@
         "information-physics/build_real_value_account"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "case_id": "boiler-retrofit-01",
+        "title": "Industrial steam boiler retrofit",
+        "accounts": []
+      }
     },
     {
       "tool_id": "information-physics/verify_value_case",
@@ -2810,7 +3214,28 @@
         "information-physics/export_value_case"
       ],
       "schema_metadata": {},
-      "input_hints": []
+      "input_hints": [],
+      "example_args": {
+        "passport": {
+          "schema": "information-physics/value-case/v1",
+          "generator": "information-physics",
+          "generator_version": "0.4.1",
+          "case_id": "boiler-retrofit-01",
+          "title": "Industrial steam boiler retrofit",
+          "accounts": [],
+          "identification": null,
+          "exergy_value_of_information": null,
+          "provenance": {},
+          "scope_and_nonclaims": [
+            "This passport records arithmetic over declared inputs, not a measurement.",
+            "A verified digest proves the payload is unchanged; it does not certify source truth.",
+            "Fidelity tiers travel with every number; F0 means the physical state is unstated.",
+            "A passport is not an authorization to spend, permit, or invest.",
+            "Vector dimensions are reported per party and are never blended into one scalar."
+          ],
+          "digest": "b4c8d1626b2a29eccd45f08ddac0993d38867ca5e25822fc73f2fb5682aced02"
+        }
+      }
     }
   ]
 }
