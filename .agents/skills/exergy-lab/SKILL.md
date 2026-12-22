@@ -1,9 +1,9 @@
 ---
 name: exergy-lab
-description: End-to-end 4-layer Exergy Lab workflow for energy, thermodynamics, physical-state data, 15 keyless open scientific APIs, material design, thermal pinch, system design optimization, circularity/byproduct valorization, biosphere screening, and real-world capital allocation decisions across all 60 MCP tools (quantity-and-quality, exergy-ledger, exergy-imperative, information-physics).
+description: End-to-end 4-layer Exergy Lab workflow for energy, thermodynamics, physical-state data, 15 keyless open scientific APIs, material design, thermal pinch, system design optimization, circularity/byproduct valorization, biosphere screening, and real-world capital allocation decisions across all 56 MCP tools (quantity-and-quality, exergy-ledger, exergy-imperative, information-physics).
 ---
 
-# Exergy Lab Agent Skill (60 MCP Tools Across 4 Servers)
+# Exergy Lab Agent Skill (56 MCP Tools Across 4 Servers)
 
 Use this skill whenever a user asks about energy efficiency, electrification,
 industrial heat, cooling, thermodynamic limits, material design or selection,
@@ -14,15 +14,15 @@ ROI, or real-world energy capital allocation. Never guess thermodynamic quality
 (`fx`), never invent temperatures for `F0` blind records, and never blend
 dollars with physical units or safety guardrails.
 
-## The 4-Layer Tool Chain (60 Tools Exact)
+## The 4-Layer Tool Chain (56 Tools Exact)
 
 Chain the four MCP servers in physical-to-economic order:
 
 ### 0. Instant Decision Router & Limitations Advisor — `exergy-lab-router` (2 tools)
 - Call `recommend_exergy_tools(task=...)` (or run `exergy-lab decide "<task>"` in the CLI; <3 ms pure-NumPy inference) **first** on lightweight/fast models, multi-layer workflows, or any unfamiliar schema-heavy tool. On frontier models, invoke it selectively when chaining layers, checking exact fluid/state-pair arguments, or verifying whether a task belongs in CoolProp vs. analytical ideal-gas math.
 - It returns ranked tools, physically ordered multi-layer chains (Ledger -> Physics -> Engineering -> Decision), live-verified `example_args` and `input_hints` (`include_examples=True` by default) to prevent first-call schema errors, calibrated confidence, explicit abstention/misuse guards (ideal-gas constant-$c_p$ vs. CoolProp real-fluid EOS, `(P,s)`/`(P,h)` state-pair limits, `F0` unstated-temperature records, out-of-scope tasks), and per-tool accuracy, latency, and limitations cards.
-- Call `inspect_exergy_tool_profile(tool=...)` (or `exergy-lab profile <tool>`) to inspect exact required arguments, `example_args`, accuracy class, network/cache behavior, and common pitfalls for any of the 60 tools.
-- **Virtual MCP (vMCP v2.0) gateway mode**: When mounted via `exergy-lab vmcp --profile router` (`exergy-lab setup --vmcp router`), all 60 domain tools are accessed through 5 tools (~93% fewer tokens than the 5-server baseline): call `recommend_exergy_tools` / `inspect_exergy_tool_profile`, execute single tools via `call_exergy_tool` / `call_open_world_exergy_tool`, or chain multi-step workflows in one call via `run_exergy_pipeline` (with `$steps.<id>.<field>` / `$prev.<field>` bindings). Supports Streamable HTTP (`--transport http`), `--audit-log`, schema preflight repair hints, 10 JTBD profiles (`router`, `physics-core`, `thermal-pinch`, `circularity-esg`, `capital-decision`, `datacenter-cooling`, `steam-cycles`, `hydrogen-ccs`, `solar-storage`, `offline-strict`, `full`), and composable `+` profiles (e.g. `thermal-pinch+capital-decision`).
+- Call `inspect_exergy_tool_profile(tool=...)` (or `exergy-lab profile <tool>`) to inspect exact required arguments, `example_args`, accuracy class, network/cache behavior, and common pitfalls for any of the 56 tools.
+- **Virtual MCP (vMCP v2.0) gateway mode**: When mounted via `exergy-lab vmcp --profile router` (`exergy-lab setup --vmcp router`), all 56 domain tools are accessed through 5 tools (~94% fewer tokens than the 5-server baseline): call `recommend_exergy_tools` / `inspect_exergy_tool_profile`, execute single tools via `call_exergy_tool` / `call_open_world_exergy_tool`, or chain multi-step workflows in one call via `run_exergy_pipeline` (with `$steps.<id>.<field>` / `$prev.<field>` bindings). Supports Streamable HTTP (`--transport http`), `--audit-log`, schema preflight repair hints, 10 JTBD profiles (`router`, `physics-core`, `thermal-pinch`, `circularity-esg`, `capital-decision`, `datacenter-cooling`, `steam-cycles`, `hydrogen-ccs`, `solar-storage`, `offline-strict`, `full`), and composable `+` profiles (e.g. `thermal-pinch+capital-decision`).
 
 ### 1. Ground Empirical Physical State — `exergy-ledger` (18 tools)
 - Start with `describe_ledger` or `summarize_ledger` (use `scope="global_reconciled"`
@@ -34,7 +34,8 @@ Chain the four MCP servers in physical-to-economic order:
 - **Rule**: Keep empirical rows separate from `reference_calculation` rows, preserve
   interval bounds (including open-ended `>1000 C` bins), and **never invent a
   temperature for an `F0` (`temperature_basis = not_stated`) row** — carry the
-  candidate physical states into Information Physics as explicitly assumed `worlds`.
+  candidate physical states into Information Physics as explicitly assumed `worlds`
+  with a `blind` current channel.
 
 ### 2. Compute Exact Thermodynamics — `quantity-and-quality` (14 tools)
 - Use `thermal_exergy`, `cooling_exergy`, `calculate_stream`, and `account_energy`
@@ -87,31 +88,41 @@ Chain the four MCP servers in physical-to-economic order:
   avoided entropy, CO2e, and net `$/t`), `assess_biosphere_impact_tool`,
   `screen_restoration_option_tool`, and `evaluate_stranded_asset_tool`.
 
-### 4. Close the Loop on Real-World Capital Decisions — `information-physics` (10 tools)
-- **Single project (`evaluate_decision_policy`)**: Pass uncertain physical `worlds`
-  (especially any `F0` states from `exergy-ledger`), competing real-world `options`
-  (with `upfront_cost_currency`, **gross** `financial_payoff_by_world`,
-  `exergy_avoided_by_world`, named per-world `guardrails`, and optional
-  `externalities_by_world`), plus optional pre-commitment `checks` (sensors/audits).
-  Returns `act_now`, `check_first` (with exact signal-by-signal contingency
-  playbook), `do_not_act`, or `blocked_by_guardrail`.
-- **Multi-project budget (`allocate_decision_portfolio`)**: Jointly allocate a
-  real capital cap (`budget_currency`, optional `max_projects`,
-  `capital_basis="expected"|"worst_case_peak"`) across `act_now` tiers and
-  `check_first` playbooks via exact MCKP while quarantining guardrail-blocked projects.
-- **Render the decision record first**: Show `decision_record.display` verbatim
-  before explaining a single-project or portfolio result. Preserve each named
-  requirement on follow-up. Keep an unresolved requirement `null`; an unrelated
-  pass or a favorable inspection does not verify it. Do not recommend action
-  when the decision record is missing. No screening result grants approval or
-  spending authority. Use the `information-physics policy` or `allocate` CLI to
-  display the deterministic record independently of chat.
-- **Standalone measurement & compute audits**: Use `price_measurement`,
-  `rank_measurement_portfolio`, `evaluate_resource_bounded_identifiability`,
-  `evaluate_channel_identification`, `compute_channel_projection`, and
-  `build_real_value_account`.
-- **Audit seal**: Mint and verify tamper-evident SHA-256 passports with
-  `export_value_case` and `verify_value_case`.
+### 4. Close the Loop on Real-World Capital Decisions: `information-physics` (6 tools)
+- **Blind or weak data (`audit_evidence`)**: Pass `worlds`, the `current_channel`
+  (`observes.mode`: `blind`, `partition`, `accuracy` or `matrix`) and optional
+  `candidate_channels` and `claim`. It reports which states the data cannot tell
+  apart, whether the claim is identified, and which channel would resolve it.
+  Price a check in money with `evaluate_case`, not from this audit's ranking.
+- **Single decision (`evaluate_case`)**: Pass `id` and `actions` (one with
+  `is_baseline: true`). Each action maps `outcomes_by_world` to per-party effects:
+  `capture` (**gross** money; the engine subtracts `capital`), `real` physical
+  metrics with `fidelity`, and named `limits` (`pass`, `breach`, `unverified`).
+  Add `case_limits`, `worlds`, `current_channel` and `candidate_channels`.
+  Verdicts are `commit_now`, `upgrade_channel` (with a signal-by-signal
+  `recommendation.signal_playbook`), `do_not_commit`, `blocked_by_limit` and
+  `indeterminate_interval`.
+- **Multi-project budget (`allocate_portfolio`)**: Pass `cases` (the same objects
+  `evaluate_case` takes, unique `id`, one `currency`), `budget_currency`, and
+  optional `max_projects`, `capital_basis` (`expected` or `worst_case_peak`) and
+  `periods`. Keep `optimizer="exact_mckp"`. Limit-blocked or unverified cases are
+  quarantined, never funded.
+- **Claimed value (`audit_capture_gap`)**: Compare `capture` with
+  `attributed_value`, and a physical `consequence` with parties' `claims`, to
+  find over-issued attribution. Every side and claim needs `fidelity`; money sides
+  also need matching `unit`, `period`, `basis` and `exclusivity_verified: true`.
+  It invents no shadow prices and certifies no legal entitlement.
+- **Seal and check (`seal_passport`, `verify_passport`)**: Seal the exact `kind`
+  and `input` of one of the four calls above; verify recomputes the result and
+  the SHA-256 digest. A valid passport does not show the inputs were true.
+- **Render the decision record first**: For `evaluate_case` and
+  `allocate_portfolio`, show `decision_record.display` verbatim before explaining
+  the result. Preserve each named requirement on follow-up. Keep an unresolved
+  requirement `unverified`; an unrelated pass or a favorable inspection does not
+  verify it. Do not recommend action when the decision record is missing. No
+  screening result grants approval or spending authority. Use the
+  `information-physics evaluate` or `allocate` CLI to display the deterministic
+  record independently of chat.
 
 ## Network, caches and files
 
@@ -129,7 +140,7 @@ do not infer file, publication or spending authorization from tool availability.
    `fidelity_tier`)** together.
 2. Keep **priced currency (`USD`/`EUR`)**, **unpriced physics (`MWh_ex`, `MJ/K`)**,
    **named safety/permit guardrails**, and **affected parties** strictly separate.
-3. Any breached (`false`) or unverified (`null`) guardrail blocks admissibility
-   regardless of dollar ROI.
+3. Any `breach` or `unverified` limit blocks admissibility regardless of dollar
+   ROI. Set a `limit_policies` tolerance only when the user states one.
 4. State explicitly that tool outputs are engineering and decision screening,
    not autonomous spending or execution authority.

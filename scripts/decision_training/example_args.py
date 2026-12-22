@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
+
+from example_args_l5 import L5_INPUT_SPECS
 
 # Every example_args entry below is verified directly against the live MCP servers.
 TOOL_INPUT_SPECS: dict[str, dict[str, Any]] = {
@@ -189,70 +193,11 @@ TOOL_INPUT_SPECS: dict[str, dict[str, Any]] = {
             "kind": "materials",
         },
     },
-    "information-physics/evaluate_decision_policy": {
-        "input_hints": [
-            "Each option in `options` MUST use `id`, `upfront_cost_currency` (NOT `upfront_cost`), and `financial_payoff_by_world` (`{world_id: gross_return}`, NOT `outcomes`). Set `is_safe_fallback: true` on a zero-cost do-nothing baseline.",
-            "Put unresolved permits/approvals in `case_guardrails` with value `null` (false = breached, true = verified pass). `checks` accepts `{id, cost, accuracy}` or explicit `matrix`.",
-        ],
-        "example_args": {
-            "currency": "USD",
-            "worlds": [
-                {"id": "high_t", "probability": 0.45},
-                {"id": "low_t", "probability": 0.55},
-            ],
-            "options": [
-                {
-                    "id": "direct_hx",
-                    "upfront_cost_currency": 120000,
-                    "financial_payoff_by_world": {"high_t": 450000, "low_t": 40000},
-                },
-                {
-                    "id": "do_nothing",
-                    "upfront_cost_currency": 0,
-                    "financial_payoff_by_world": {"high_t": 0, "low_t": 0},
-                    "is_safe_fallback": True,
-                },
-            ],
-            "checks": [{"id": "downhole_log", "cost": 18000, "accuracy": 0.95}],
-        },
-    },
-    "information-physics/allocate_decision_portfolio": {
-        "input_hints": [
-            "Each entry in `projects` has the same schema as `evaluate_decision_policy` (`case_id`, `worlds`, `options` with `upfront_cost_currency` + `financial_payoff_by_world`, and `case_guardrails` where unresolved permits are `null` and failed safety limits are `false`).",
-            "Use `optimizer='exact_mckp'` and `budget_currency` (USD/EUR) for globally optimal discrete selection.",
-        ],
-        "example_args": {
-            "budget_currency": 280000,
-            "optimizer": "exact_mckp",
-            "projects": [
-                {
-                    "case_id": "SITE-A",
-                    "worlds": [{"id": "base", "probability": 1.0}],
-                    "options": [
-                        {
-                            "id": "a_hp",
-                            "upfront_cost_currency": 120000,
-                            "financial_payoff_by_world": {"base": 365000},
-                        }
-                    ],
-                    "case_guardrails": {"safety_limit": True},
-                }
-            ],
-        },
-    },
-    "information-physics/price_measurement": {
-        "input_hints": [
-            "Each world in `worlds` requires `id` and `exergy_destroyed_mwh` (avoidable exergy destruction in MWh_ex) plus `probability`. Supply `candidate_measurements` (`{id, cost, accuracy}`) and `exergy_price_per_mwh_ex`.",
-        ],
-        "example_args": {
-            "worlds": [
-                {"id": "hot", "probability": 0.5, "exergy_destroyed_mwh": 400.0},
-                {"id": "mild", "probability": 0.5, "exergy_destroyed_mwh": 120.0},
-            ],
-            "candidate_measurements": [
-                {"id": "temp_meter", "cost": 5000, "accuracy": 0.95}
-            ],
-            "exergy_price_per_mwh_ex": 80.0,
-        },
-    },
+    **L5_INPUT_SPECS,
 }
+
+# Examples for tools that need no input hints.
+for _tool_id, _args in json.loads(
+    (Path(__file__).parent / "catalog_examples.json").read_text(encoding="utf-8")
+).items():
+    TOOL_INPUT_SPECS.setdefault(_tool_id, {})["example_args"] = _args

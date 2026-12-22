@@ -1,9 +1,9 @@
 {
   "files": {
     "exergy_imperative-0.12.1-py3-none-any.whl": "3549d89b16623c4144a4e0b48a4aa365b3031bb63859aadecda70ede87c407cd",
-    "exergy_lab-0.4.1-py3-none-any.whl": "9bb47218c610e9c0b2271edd58a03229ed0928cf45517f927e0f893dd8b77fff",
+    "exergy_lab-0.5.0-py3-none-any.whl": "f6ff263bcc12bfdf440a3e567dec9462a846b50437138952db8b226e2faf6fdd",
     "exergy_ledger-0.5.1-py3-none-any.whl": "e653a4e6f2bbd66c3f1566bf42ea20b5c807fd55b2ce3cbe0ccdc0e8cb2fab92",
-    "information_physics-0.4.1-py3-none-any.whl": "f559d2e5b7c15a0e6a4eb40563b54b29d0026f0e17328942b514961bf9c0d39a",
+    "information_physics-1.1.1-py3-none-any.whl": "833dce6826ed270f98c20d2529cd31c22262148f22a8be00e323b19c9e56e759",
     "quantity_and_quality-0.15.1-py3-none-any.whl": "4c28c578ec1654b6735ddb030cdb6e67b786d367b95d2f8f4251ad83422b009d"
   }
 }

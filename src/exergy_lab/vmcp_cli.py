@@ -14,7 +14,7 @@ from .vmcp import (
     serve_vmcp_stdio,
 )
 
-FULL_BASELINE_TOKENS = 22_050
+FULL_BASELINE_TOKENS = 21_900
 
 
 def _cmd_vmcp(args: argparse.Namespace) -> int:
@@ -50,7 +50,7 @@ def _cmd_vmcp(args: argparse.Namespace) -> int:
             return 0
         print(
             f"Exergy Lab Virtual MCP (vMCP) Profiles "
-            f"(baseline 5-server 62-tool stack: ~{FULL_BASELINE_TOKENS:,} tokens):"
+            f"(baseline 5-server 58-tool stack: ~{FULL_BASELINE_TOKENS:,} tokens):"
         )
         for row in rows:
             print(

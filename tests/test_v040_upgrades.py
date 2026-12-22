@@ -24,10 +24,10 @@ from exergy_lab.vmcp import (
 
 
 def test_version_and_stack_invariants() -> None:
-    assert exergy_lab.__version__ == "0.4.1"
-    assert exergy_lab.DOMAIN_MCP_TOOLS == 60
+    assert exergy_lab.__version__ == "0.5.0"
+    assert exergy_lab.DOMAIN_MCP_TOOLS == 56
     assert exergy_lab.ROUTER_MCP_TOOLS == 2
-    assert exergy_lab.TOTAL_MCP_TOOLS == 62
+    assert exergy_lab.TOTAL_MCP_TOOLS == 58
     for preset in (
         "datacenter-cooling",
         "steam-cycles",
@@ -41,11 +41,11 @@ def test_composable_plus_profiles() -> None:
     merged = get_vmcp_profile("thermal-pinch+capital-decision")
     assert merged.name == "thermal-pinch+capital-decision"
     assert "exergy-imperative/optimize_thermal_pinch" in merged.passthrough
-    assert "information-physics/allocate_decision_portfolio" in merged.passthrough
+    assert "information-physics/allocate_portfolio" in merged.passthrough
     srv = create_vmcp_server(profile="thermal-pinch+capital-decision")
     names = {t["name"] for t in srv.list_tools()}
     assert "optimize_thermal_pinch" in names
-    assert "allocate_decision_portfolio" in names
+    assert "allocate_portfolio" in names
 
     with pytest.raises(ValueError, match="Unknown vMCP profile"):
         get_vmcp_profile("thermal-pinch+does-not-exist")

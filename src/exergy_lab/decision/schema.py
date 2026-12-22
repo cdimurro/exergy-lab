@@ -60,7 +60,7 @@ ABSTENTION_GUIDANCE: dict[str, dict[str, str]] = {
         "action": (
             "Use exergy-ledger/query_ledger or summarize_ledger to inspect the audited record/totals, "
             "resolve_temperature_state or get_blindness_index for state gaps, and report unknown F0 temperatures "
-            "as non-computable for single-point exergy (or carry explicit candidate worlds into price_measurement / evaluate_decision_policy)."
+            "as non-computable for single-point exergy (or carry explicit candidate worlds into information-physics audit_evidence / evaluate_case)."
         ),
     },
     "abstain_unsupported_state_pair": {
@@ -96,7 +96,7 @@ RISK_WARNINGS: dict[str, str] = {
     ),
     "has_guardrail_or_capital_stakes": (
         "High-stakes capital/guardrail workflow: keep currency (USD/EUR), physical exergy (MWh_ex, MJ/K), "
-        "affected parties, and named guardrails strictly separate. Keep unresolved approvals null, render decision_record.display verbatim first, and treat outputs as screening (not spending clearance)."
+        "affected parties, and named guardrails strictly separate. Keep unresolved approvals 'unverified', render decision_record.display verbatim first, and treat outputs as screening (not spending clearance)."
     ),
     "has_eos_vs_ideal_gas_trap": (
         "Real-fluid EOS vs. ideal-gas / state-pair caution: calculate_stream uses CoolProp real-fluid EOS "

@@ -1,7 +1,7 @@
 # exergy-lab (npx wrapper)
 
 Run the open-source **Exergy Lab** CLI with one command to configure your AI
-coding tools with 60 deterministic thermodynamic, physical-state, optimization,
+coding tools with 56 deterministic thermodynamic, physical-state, optimization,
 and decision MCP tools plus the bundled Agent Skill.
 
 > **Decision screening caveat:** The bundled tools are for calculation and
@@ -9,12 +9,12 @@ and decision MCP tools plus the bundled Agent Skill.
 > decision. Third-party native chat clients (Claude Code, Codex, OpenCode) are
 > not yet cleared to preserve engine decision records verbatim in free-form
 > prose; inspect the actual `decision_record` or run `information-physics
-> policy` / `allocate` directly for decision screening.
+> evaluate` / `allocate` directly for decision screening.
 
 ## Quick Start
 
 ```bash
-# Check the bundled Python 3.11 + 0.4.1 runtime versions
+# Check the bundled Python 3.11 + 0.5.0 runtime versions
 npx -y exergy-lab version
 
 # Configure the current project folder (.mcp.json, .cursor/, .vscode/, .codex/, opencode.json, .agents/skills/)
@@ -28,7 +28,7 @@ npx -y exergy-lab vmcp --list-profiles
 # Or run Streamable HTTP transport with audit logging
 npx -y exergy-lab vmcp --profile router --transport http --port 8765 --audit-log vmcp-audit.jsonl
 
-# Verify installation health, vMCP startup, 60 domain tools, and benchmark latencies
+# Verify installation health, vMCP startup, 56 domain tools, and benchmark latencies
 npx -y exergy-lab doctor --strict
 npx -y exergy-lab doctor --vmcp router
 npx -y exergy-lab bench
@@ -36,10 +36,10 @@ npx -y exergy-lab bench
 
 ## How It Works
 
-This zero-dependency `npx` wrapper installs and runs the bundled `0.4.1`
-Python stack (`exergy-lab==0.4.1`, `quantity-and-quality==0.15.1`,
+This zero-dependency `npx` wrapper installs and runs the bundled `0.5.0`
+Python stack (`exergy-lab==0.5.0`, `quantity-and-quality==0.15.1`,
 `exergy-ledger==0.5.1`, `exergy-imperative==0.12.1`,
-`information-physics==0.4.1`) from verified wheels shipped inside the npm
+`information-physics==1.1.1`) from verified wheels shipped inside the npm
 package:
 
 1. If `uv` is missing, the wrapper automatically bootstraps `uv`:

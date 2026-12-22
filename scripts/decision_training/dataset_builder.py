@@ -160,12 +160,10 @@ def _infer_single_tool_risks(profile: dict[str, Any]) -> list[str]:
     if net == "sqlite_cache_download":
         risks.append("needs_local_sqlite_db")
     if profile["tool_id"] in {
-        "information-physics/evaluate_decision_policy",
-        "information-physics/allocate_decision_portfolio",
-        "information-physics/price_measurement",
-        "information-physics/rank_measurement_portfolio",
-        "information-physics/build_real_value_account",
-        "information-physics/export_value_case",
+        "information-physics/evaluate_case",
+        "information-physics/allocate_portfolio",
+        "information-physics/audit_capture_gap",
+        "information-physics/seal_passport",
     }:
         risks.append("has_guardrail_or_capital_stakes")
     if profile["tool_id"] == "quantity-and-quality/calculate_stream":
@@ -188,7 +186,7 @@ def build_datasets(seed: int = 20261216) -> dict[str, list[dict[str, Any]]]:
 
     records: list[dict[str, Any]] = []
 
-    # 1. Single-tool families (8 families per tool x 12 instantiations = 96/tool -> 5,760 rows)
+    # 1. Single-tool families (8 families per tool: 6 train x 11, 1 val x 8, 1 test x 8)
     # Assign 6 families -> train, 1 family -> val, 1 family -> test per tool (ZERO overlap!)
     for tool_id in tool_id_order():
         prof = profiles[tool_id]

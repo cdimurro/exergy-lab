@@ -15,12 +15,7 @@ def describe_observation(row: dict) -> str:
 
 def screen_scenario() -> None:
     from exergy_imperative import optimize_exergy_matching
-    from information_physics import (
-        DecisionOption,
-        WorldState,
-        evaluate_decision_policy,
-        sensor_channel,
-    )
+    from information_physics import evaluate_case
     from quantity_quality import thermal_exergy_factor_c
 
     # Assumptions for a separate, hypothetical service, not temperatures or
@@ -31,39 +26,77 @@ def screen_scenario() -> None:
     boiler_exergy_in = energy_mwh / efficiency * thermal_exergy_factor_c(boiler_c, t0_c)
     pump_exergy_in = energy_mwh / cop  # Ambient heat drawn at T0 adds no exergy.
     plan = optimize_exergy_matching(demand_energy_mwh=energy_mwh, demand_temp_c=low_c)
-    worlds = [
-        WorldState("low_T", f"Assumed {low_c:g} C demand", 0.0, 0.6),
-        WorldState("high_T", f"Assumed {high_c:g} C demand", 0.0, 0.4),
-    ]
-    policy = evaluate_decision_policy(
-        case_id="hypothetical-retrofit",
-        title="Illustrative boiler vs heat-pump retrofit",
-        worlds=worlds,
-        options=[
-            DecisionOption(
-                "keep",
-                "Keep boiler",
-                0.0,
-                {"low_T": 0.0, "high_T": 0.0},
-                is_safe_fallback=True,
-            ),
-            DecisionOption(
-                "heat_pump",
-                "Install heat pump",
-                120_000.0,
-                {"low_T": 280_000.0, "high_T": 40_000.0},
-                exergy_avoided_by_world={"low_T": boiler_exergy_in - pump_exergy_in},
-                guardrails_by_world={
-                    "low_T": {"compressor_limit": True},
-                    "high_T": {"compressor_limit": False},
+
+    def heat_pump_effect(gross_usd: float, limit: str, avoided: float | None) -> dict:
+        effect = {
+            "party": "operator",
+            "kind": "change",
+            "capture": {
+                "amount": gross_usd,
+                "currency": "USD",
+                "mechanism": "avoided_fuel_cost",
+            },
+            "limits": {"compressor_limit": limit},
+        }
+        if avoided is not None:
+            effect["real"] = [
+                {
+                    "metric": "exergy_destruction_avoided",
+                    "amount": avoided,
+                    "unit": "MWh_ex",
+                    "fidelity": "F1",
+                    "direction": "higher_is_better",
+                }
+            ]
+        return effect
+
+    result = evaluate_case(
+        {
+            "id": "hypothetical-retrofit",
+            "currency": "USD",
+            "decision_party": "operator",
+            "assumptions": [
+                f"Demand temperature is {low_c:g} C or {high_c:g} C (60/40), assumed.",
+                "Capital, gross payoffs, compressor limit and audit cost are assumed.",
+            ],
+            "worlds": [
+                {"id": "low_T", "probability": 0.6},
+                {"id": "high_T", "probability": 0.4},
+            ],
+            "current_channel": {
+                "id": "annual_mwh_meter",
+                "kind": "current",
+                "observes": {"mode": "blind"},
+            },
+            "candidate_channels": [
+                {
+                    "id": "hypothetical_perfect_audit",
+                    "kind": "candidate",
+                    "cost": {"amount": 2200, "currency": "USD"},
+                    "observes": {"mode": "accuracy", "value": 1.0},
+                }
+            ],
+            "actions": [
+                {
+                    "id": "keep_boiler",
+                    "is_baseline": True,
+                    "capital": 0,
+                    "outcomes_by_world": {"low_T": [], "high_T": []},
                 },
-            ),
-        ],
-        checks=[
-            sensor_channel(
-                "hypothetical_perfect_audit", worlds, accuracy=1.0, cost=2_200.0
-            )
-        ],
+                {
+                    "id": "install_heat_pump",
+                    "capital": 120000,
+                    "outcomes_by_world": {
+                        "low_T": [
+                            heat_pump_effect(
+                                280000, "pass", boiler_exergy_in - pump_exergy_in
+                            )
+                        ],
+                        "high_T": [heat_pump_effect(40000, "breach", None)],
+                    },
+                },
+            ],
+        }
     )
     print(
         f"Hypothetical {energy_mwh:g} MWh service at {low_c:g} C, T0={t0_c:g} C: "
@@ -72,8 +105,10 @@ def screen_scenario() -> None:
         f"{pump_exergy_in - useful_exergy:.1f} MWh_ex destroyed (boiler / pump)."
     )
     print(
-        f"Separate scenario screens: supply={plan.best_option_name}; decision={policy.verdict}."
+        f"Separate scenario screens: supply={plan.best_option_name}; "
+        f"decision={result['verdict']}."
     )
+    print(result["decision_record"]["display"])
 
 
 def main() -> None:

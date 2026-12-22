@@ -44,13 +44,14 @@ Use all four Exergy Lab MCP servers together on this industrial capital decision
 3. Call exergy-imperative (`optimize_exergy_matching_tool` and
    `screen_material_circularity_tool`) to rank supply candidates and screen copper
    recovery for the retrofit equipment (0.5 wt% virgin ore vs 85 wt% secondary scrap).
-4. Call information-physics (`evaluate_decision_policy` and
-   `allocate_decision_portfolio`) to decide whether to ACT NOW or CHECK FIRST (with a
-   calibrated header-temperature audit and signal-by-signal contingency playbook) while
-   enforcing a hard compressor safety guardrail and allocating a $250,000 plant capex
-   budget across projects via exact MCKP.
+4. Call information-physics: `audit_evidence` to show what the current metering cannot
+   distinguish about header temperature, `evaluate_case` to decide whether to commit
+   now or check the temperature first (signal-by-signal playbook), with a hard
+   compressor safety limit, and `allocate_portfolio` to allocate a $250,000 plant capex
+   budget across projects via exact MCKP. Show each `decision_record.display` verbatim.
+   Optionally `seal_passport` the case and `verify_passport` it.
 
-Keep energy quantity, exergy quality (fx, MWh_ex), emissions, safety guardrails, and
+Keep energy quantity, exergy quality (fx, MWh_ex), emissions, safety limits, and
 real currency strictly separate.
 """
 
@@ -237,7 +238,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     st = sub.add_parser(
         "setup",
-        help="Auto-configure all 4 MCP servers (60 tools) and install Agent Skill.",
+        help="Auto-configure all 4 MCP servers (56 tools) and install Agent Skill.",
     )
     st.add_argument(
         "--client",
@@ -311,7 +312,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     mc = sub.add_parser(
         "mcp-config",
-        help="Output MCP client JSON for all 4 Exergy Lab servers (60 tools).",
+        help="Output MCP client JSON for all 4 Exergy Lab servers (56 tools).",
     )
     mc.add_argument(
         "--format",

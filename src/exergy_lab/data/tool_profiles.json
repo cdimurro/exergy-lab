@@ -1,11 +1,11 @@
 {
   "schema_version": 2,
-  "tool_count": 60,
+  "tool_count": 56,
   "servers": {
     "quantity-and-quality": 14,
     "exergy-ledger": 18,
     "exergy-imperative": 18,
-    "information-physics": 10
+    "information-physics": 6
   },
   "tools": [
     {
@@ -170,8 +170,8 @@
       "name": "thermal_exergy",
       "layer": 2,
       "category": "thermal_exergy",
-      "summary": "Calculate thermal Exergy Factor from source and reference temperatures.",
-      "description": "Calculate thermal Exergy Factor from source and reference temperatures.",
+      "summary": "Calculate thermal Exergy Factor (isothermal Carnot, or sensible log-mean with return_c).",
+      "description": "Calculate thermal Exergy Factor (isothermal Carnot, or sensible log-mean with return_c).",
       "required_args": [
         "quantity",
         "source_c"
@@ -203,7 +203,8 @@
       "schema_metadata": {
         "unit_args": [
           "source_c",
-          "sink_c"
+          "sink_c",
+          "return_c"
         ]
       },
       "input_hints": [
@@ -222,8 +223,8 @@
       "name": "cooling_exergy",
       "layer": 2,
       "category": "thermal_exergy",
-      "summary": "Calculate cooling-service Exergy Factor below an ambient sink.",
-      "description": "Calculate cooling-service Exergy Factor below an ambient sink.",
+      "summary": "Calculate cooling-service Exergy Factor below ambient (or sensible chilled loop with return_c).",
+      "description": "Calculate cooling-service Exergy Factor below ambient (or sensible chilled loop with return_c).",
       "required_args": [
         "quantity",
         "cold_service_c",
@@ -253,7 +254,8 @@
       "schema_metadata": {
         "unit_args": [
           "cold_service_c",
-          "ambient_sink_c"
+          "ambient_sink_c",
+          "return_c"
         ]
       },
       "input_hints": [
@@ -412,8 +414,8 @@
       "name": "minimum_separation_work",
       "layer": 2,
       "category": "separation_circularity",
-      "summary": "Ideal minimum separation work in MWh_ex per tonne of recovered species.",
-      "description": "Ideal minimum separation work in MWh_ex per tonne of recovered species.",
+      "summary": "Reversible minimum separation work in MWh_ex/t (supports mole%, wt%, multi-species, gamma, eta_II).",
+      "description": "Reversible minimum separation work in MWh_ex/t (supports mole%, wt%, multi-species, gamma, eta_II).",
       "required_args": [],
       "optional_args": [
         "target_mole_fraction",
@@ -448,7 +450,8 @@
       "schema_metadata": {
         "unit_args": [
           "molar_mass_g_per_mol",
-          "sink_c"
+          "sink_c",
+          "matrix_molar_mass_g_per_mol"
         ]
       },
       "input_hints": [],
@@ -464,8 +467,8 @@
       "name": "circularity_exergy_advantage",
       "layer": 2,
       "category": "separation_circularity",
-      "summary": "Compare minimum exergy for virgin ore versus secondary feedstock recovery.",
-      "description": "Compare minimum exergy for virgin ore versus secondary feedstock recovery.",
+      "summary": "Compare minimum exergy for virgin ore versus secondary feedstock recovery (mole% or wt%).",
+      "description": "Compare minimum exergy for virgin ore versus secondary feedstock recovery (mole% or wt%).",
       "required_args": [],
       "optional_args": [
         "virgin_mole_fraction",
@@ -499,7 +502,8 @@
         "unit_args": [
           "molar_mass_g_per_mol",
           "reduction_gibbs_mj_per_kg",
-          "sink_c"
+          "sink_c",
+          "matrix_molar_mass_g_per_mol"
         ]
       },
       "input_hints": [],
@@ -699,7 +703,7 @@
       "valid_domain": "Fetching individual physical-state records by record_id, geo_code, sector_code, carrier, source_id, or fidelity_tier.",
       "limitations": [
         "Returns raw rows (not de-duplicated totals); use summarize_ledger with scope='global_reconciled' or 'canonical_leaf' for aggregates to avoid double-counting.",
-        "F0 rows have temperature_basis='not_stated' and null fx — NEVER invent a temperature to compute point exergy.",
+        "F0 rows have temperature_basis='not_stated' and null fx \u2014 NEVER invent a temperature to compute point exergy.",
         "Keep evidence_class='empirical' strictly separate from 'reference_calculation'."
       ],
       "common_pitfalls": [
@@ -794,7 +798,7 @@
       "pairs_with": [
         "quantity-and-quality/assess_exergy_match",
         "exergy-imperative/optimize_exergy_matching_tool",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "unit_args": [
@@ -813,8 +817,8 @@
       "name": "recompute_t0_preview",
       "layer": 3,
       "category": "ledger_query",
-      "summary": "Preview dead-state T0 recomputation in memory without modifying stored files.",
-      "description": "Preview dead-state T0 recomputation in memory without modifying stored files.",
+      "summary": "Preview dead-state T0 recomputation (or 4-season climate_profile sweep) in memory.",
+      "description": "Preview dead-state T0 recomputation (or 4-season climate_profile sweep) in memory.",
       "required_args": [],
       "optional_args": [
         "sink_c",
@@ -930,7 +934,7 @@
       ],
       "pairs_with": [
         "exergy-ledger/get_blindness_index",
-        "information-physics/price_measurement",
+        "information-physics/audit_evidence",
         "quantity-and-quality/calculate_stream"
       ],
       "schema_metadata": {
@@ -1024,14 +1028,14 @@
       "network_behavior": "sqlite_cache_download",
       "valid_domain": "Quantifying where physical temperature/state data is missing across countries, sectors, or data sources (Eurostat, EIA, IHEU).",
       "limitations": [
-        "Measures reporting blindness inside the ledger; does not price sensor ROI in currency (chain into information-physics/price_measurement)."
+        "Measures reporting blindness inside the ledger; does not price sensor ROI in currency (chain into information-physics/audit_evidence)."
       ],
       "common_pitfalls": [
         "Estimating blindness manually from a limited query_ledger slice instead of calling get_blindness_index."
       ],
       "pairs_with": [
         "exergy-ledger/summarize_ledger",
-        "information-physics/price_measurement"
+        "information-physics/audit_evidence"
       ],
       "schema_metadata": {},
       "input_hints": [],
@@ -1369,14 +1373,14 @@
       "network_behavior": "offline",
       "valid_domain": "Quick deterministic unit-service cost ($/MWh_service), replacement incremental capex NPV, or stranded waste-heat accounting.",
       "limitations": [
-        "Single-project deterministic accounting contract; does not handle multi-world uncertainty or VoI (use information-physics/evaluate_decision_policy)."
+        "Single-project deterministic accounting contract; does not handle multi-world uncertainty or VoI (use information-physics/evaluate_case)."
       ],
       "common_pitfalls": [
         "Mixing full replacement capex with incremental alternative_capex_usd over unavoidable_replacement_usd."
       ],
       "pairs_with": [
         "exergy-imperative/evaluate_project_economics",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "unit_args": [
@@ -1572,7 +1576,7 @@
       ],
       "pairs_with": [
         "exergy-imperative/screen_impacts",
-        "information-physics/build_real_value_account"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "enums": {
@@ -1614,14 +1618,14 @@
       "network_behavior": "offline",
       "valid_domain": "Single-project deterministic financial engineering (payback, NPV, levelized cost, $/tCO2e abatement).",
       "limitations": [
-        "Deterministic single-scenario financial model; for multi-world physical uncertainty, VoI, or capital-constrained MCKP use information-physics."
+        "Deterministic single-scenario financial model; for multi-world physical uncertainty, VoI, or capital-constrained MCKP use information-physics evaluate_case or allocate_portfolio."
       ],
       "common_pitfalls": [
         "Forgetting that private financial payback ignores physical exergy destruction and safety guardrails."
       ],
       "pairs_with": [
         "exergy-imperative/evaluate_stranded_asset_tool",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "enums": {
@@ -1915,7 +1919,7 @@
       "network_behavior": "optional_live_cache",
       "valid_domain": "Inspecting bundled catalogs (kind='profiles'|'materials'|'system_models'|'byproducts'|'open_sources'|'search') OR fetching live data (kind='live_lookup') from Materials Project, JARVIS-DFT, MC3D, NOMAD, PubChem, NASA POWER, Open-Meteo, PVGIS, USGS, EPA TRI/GHGRP, Energy-Charts, UK Carbon Intensity, World Bank, OpenAlex.",
       "limitations": [
-        "kind='live_lookup' makes external network requests and writes local disk cache when use_cache=true — NEVER send private/confidential facility data in live_lookup queries.",
+        "kind='live_lookup' makes external network requests and writes local disk cache when use_cache=true \u2014 NEVER send private/confidential facility data in live_lookup queries.",
         "External APIs may rate-limit or be unreachable offline; check open_sources first."
       ],
       "common_pitfalls": [
@@ -1963,7 +1967,7 @@
       "network_behavior": "offline",
       "valid_domain": "Comparing and ranking multiple supply technologies (heat pump, gas boiler, CHP, solar thermal, district heat, resistance) for a specified thermal demand.",
       "limitations": [
-        "Thermodynamic ranking only (does not optimize CAPEX under capital budgets — chain into information-physics/evaluate_decision_policy).",
+        "Thermodynamic ranking only (does not optimize CAPEX under capital budgets \u2014 chain into information-physics/evaluate_case).",
         "Requires known demand_temp_c (do not invent temperature for F0 blind rows)."
       ],
       "common_pitfalls": [
@@ -1971,7 +1975,7 @@
       ],
       "pairs_with": [
         "exergy-ledger/find_electrification_opportunities",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "unit_args": [
@@ -2047,7 +2051,7 @@
       "pairs_with": [
         "quantity-and-quality/circularity_exergy_advantage",
         "exergy-ledger/query_material_circularity",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "unit_args": [
@@ -2115,11 +2119,11 @@
         "Well-mixed river thermal plume approximation; not a 3D CFD hydrothermal plume model."
       ],
       "common_pitfalls": [
-        "Trying to price ecological limit breaches in dollars instead of passing them as hard guardrails to information-physics."
+        "Trying to price ecological limit breaches in dollars instead of passing them as non-compensatory limits to information-physics evaluate_case."
       ],
       "pairs_with": [
         "exergy-imperative/screen_restoration_option_tool",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "unit_args": [
@@ -2227,7 +2231,7 @@
       ],
       "pairs_with": [
         "exergy-imperative/evaluate_project_economics",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "unit_args": [
@@ -2318,8 +2322,8 @@
       "name": "optimize_thermal_pinch",
       "layer": 4,
       "category": "thermal_pinch",
-      "summary": "Run exact Linnhoff Pinch Analysis, Grand Composite Curve, across-pinch heat pump check, and delta-T_min exergy-vs-area sweep.",
-      "description": "Run exact Linnhoff Pinch Analysis, Grand Composite Curve, across-pinch heat pump check, and delta-T_min exergy-vs-area sweep.",
+      "summary": "Run exact Linnhoff Pinch Analysis (including piecewise segments and isothermal phase-change streams), Grand Composite Curve, HEN tick-off match targets, across-pinch heat pump check, and delta-T_min exergy-vs-area sweep.",
+      "description": "Run exact Linnhoff Pinch Analysis (including piecewise segments and isothermal phase-change streams), Grand Composite Curve, HEN tick-off match targets, across-pinch heat pump check, and delta-T_min exergy-vs-area sweep.",
       "required_args": [
         "streams"
       ],
@@ -2385,8 +2389,8 @@
       "name": "optimize_system_design",
       "layer": 4,
       "category": "system_optimization",
-      "summary": "Optimize thermal/power, electrochemical/electronics, and synthetic/biofuel system designs (parametric Pareto + sensitivities) or diagnose flowsheet bottlenecks.",
-      "description": "Optimize thermal/power, electrochemical/electronics, and synthetic/biofuel system designs (parametric Pareto + sensitivities) or diagnose flowsheet bottlenecks.",
+      "summary": "Optimize 30 Second-Law system design models (thermal/power, data center & HVAC, H2/DAC/CCS, HTHP/Carnot, solar PV/storage, syn/biofuels, heavy industry), diagnose flowsheet bottlenecks (mode='diagnose'), or close stoichiometric reactive combustion exergy balances (mode='combustion').",
+      "description": "Optimize 30 Second-Law system design models (thermal/power, data center & HVAC, H2/DAC/CCS, HTHP/Carnot, solar PV/storage, syn/biofuels, heavy industry), diagnose flowsheet bottlenecks (mode='diagnose'), or close stoichiometric reactive combustion exergy balances (mode='combustion').",
       "required_args": [],
       "optional_args": [
         "mode",
@@ -2413,7 +2417,7 @@
       "pairs_with": [
         "exergy-imperative/inspect_catalog",
         "exergy-imperative/analyze_system",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "unit_args": [
@@ -2431,151 +2435,305 @@
       }
     },
     {
-      "tool_id": "information-physics/evaluate_decision_policy",
+      "tool_id": "information-physics/audit_evidence",
       "server": "information-physics",
-      "name": "evaluate_decision_policy",
+      "name": "audit_evidence",
       "layer": 5,
-      "category": "capital_decision_policy",
-      "summary": "PRIMARY DECISION ENGINE: Given competing real-world actions, predicted outcomes across uncertain worlds (in currency and MWh_ex), named non-compensatory guardrails, and optional checks, return ACT_NOW, CHECK_FIRST (with exact signal-by-signal action playbook), DO_NOT_ACT, or BLOCKED_BY_GUARDRAIL before committing capital.",
-      "description": "PRIMARY DECISION ENGINE: Given competing real-world actions, predicted outcomes across uncertain worlds (in currency and MWh_ex), named non-compensatory guardrails, and optional checks, return ACT_NOW, CHECK_FIRST (with exact signal-by-signal action playbook), DO_NOT_ACT, or BLOCKED_BY_GUARDRAIL before committing capital. Set unresolved permit or safety approval to null in case_guardrails. An imperfect inspection is not approval. Do not invent probabilities, costs, or payoff estimates as facts; report missing evidence and treat the result as screening, not clearance.",
-      "required_args": [
-        "options"
-      ],
+      "category": "channel_identifiability",
+      "summary": "Audit channel blindness (completely_hidden_pairs with TV==0 and insufficiently_separated_pairs), DPI visible/hidden bits, claim identification under partial observation, and Resource-Bounded Identifiability (B* compute ladder).",
+      "description": "Audit channel blindness (completely_hidden_pairs with TV==0 and insufficiently_separated_pairs), DPI visible/hidden bits, claim identification under partial observation, and Resource-Bounded Identifiability (B* compute ladder).",
+      "required_args": [],
       "optional_args": [
-        "case_id",
-        "title",
         "currency",
-        "sink_c",
-        "horizon_label",
-        "current_fidelity",
-        "verified_fidelity",
-        "case_guardrails",
         "worlds",
-        "checks",
+        "continuous_prior",
         "current_channel",
-        "continuous_prior"
+        "candidate_channels",
+        "compare_distributions",
+        "claim",
+        "world_breach_flags",
+        "max_breach_probability",
+        "authorized_budget_units"
       ],
       "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact Bayesian expected-value / EVSI contingency policy engine with non-compensatory safety/permit guardrails (returns act_now, check_first, do_not_act, or blocked_by_guardrail).",
-      "latency_class": "fast_ms",
-      "typical_latency_ms": 4,
+      "accuracy_notes": "Exact audit of blind channels (hidden world pairs), Data Processing Inequality nats/bits, claim identification under partial observation, ranked channel upgrades, and resource-bounded identifiability (B*) over integer compute budgets.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
       "network_behavior": "offline",
-      "valid_domain": "Single-project real-world capital decisions under physical uncertainty (e.g., F0 worlds), competing options, optional pre-commitment sensors/audits, and hard safety/regulatory guardrails.",
+      "valid_domain": "Checking whether current meters, disclosures, or observation channels can distinguish candidate physical worlds or prove a threshold claim, which sensor or audit channel would resolve it, and how much distinguishability a lossy channel loses between distributions p and q.",
       "limitations": [
-        "financial_payoff_by_world must be GROSS payoff before upfront_cost_currency (passing net payoff double-subtracts capex).",
-        "Any guardrail that is false OR null (unresolved permit/safety approval) blocks admissibility — NEVER set an unverified guardrail to true.",
-        "Decision screening only, NOT autonomous spending or engineering clearance; render decision_record.display verbatim first."
+        "Discrete worlds (or a quantile-discretized continuous_prior) and declared channel models only; does not execute the measurements or simulations.",
+        "Identifies and ranks channels; it does not make the capital decision (use evaluate_case)."
       ],
       "common_pitfalls": [
-        "Passing net instead of gross financial_payoff_by_world.",
-        "Setting unresolved permits to true after a favorable inspection signal.",
+        "Omitting the required current_channel.",
+        "Claiming a threshold is proven when the identified interval straddles it.",
+        "Assuming extra compute budget can fix physical observation blindness that only a field sensor resolves."
+      ],
+      "pairs_with": [
+        "information-physics/evaluate_case",
+        "exergy-ledger/get_blindness_index"
+      ],
+      "schema_metadata": {
+        "bounds": {
+          "max_breach_probability": {
+            "min": 0
+          },
+          "authorized_budget_units": {
+            "min": 0
+          }
+        }
+      },
+      "input_hints": [
+        "`current_channel` is required: `observes.mode` is `blind`, `partition` (`groups`: signal -> world ids), `accuracy` (`value`), or `matrix`.",
+        "Add `claim` (`value_by_world`, `threshold`, `relation` `at_least`|`at_most`) to test identification; add `authorized_budget_units` plus `budget_units` on candidate channels for a resource-bounded ladder."
+      ],
+      "example_args": {
+        "worlds": [
+          {
+            "id": "low_grade",
+            "probability": 0.6
+          },
+          {
+            "id": "high_grade",
+            "probability": 0.4
+          }
+        ],
+        "current_channel": {
+          "id": "annual_mwh_meter",
+          "kind": "current",
+          "observes": {
+            "mode": "blind"
+          }
+        },
+        "candidate_channels": [
+          {
+            "id": "stack_pyrometer",
+            "kind": "candidate",
+            "cost": {
+              "amount": 18000,
+              "currency": "USD"
+            },
+            "budget_units": 1,
+            "observes": {
+              "mode": "partition",
+              "groups": {
+                "hot": [
+                  "high_grade"
+                ],
+                "warm": [
+                  "low_grade"
+                ]
+              }
+            }
+          }
+        ],
+        "claim": {
+          "statement": "Exhaust exergy factor is at least 0.4",
+          "value_by_world": {
+            "low_grade": 0.2,
+            "high_grade": 0.58
+          },
+          "threshold": 0.4,
+          "relation": "at_least"
+        },
+        "authorized_budget_units": 1
+      }
+    },
+    {
+      "tool_id": "information-physics/evaluate_case",
+      "server": "information-physics",
+      "name": "evaluate_case",
+      "layer": 5,
+      "category": "capital_decision_gate",
+      "summary": "PRIMARY DECISION GATE: Evaluate competing actions across uncertain worlds with non-compensatory limits, optional per-limit breach policies (default 0.0), Two-Ledger per-party accounts, optional follow-up observations and limit_verifications, and candidate information channels.",
+      "description": "PRIMARY DECISION GATE: Evaluate competing actions across uncertain worlds with non-compensatory limits, optional per-limit breach policies (default 0.0), Two-Ledger per-party accounts, optional follow-up observations and limit_verifications, and candidate information channels. Returns commit_now, upgrade_channel (with signal playbook), do_not_commit, blocked_by_limit, or indeterminate_interval plus verbatim decision_record.display. Set unresolved approvals to 'unverified' (or null). Screening only, not clearance.",
+      "required_args": [
+        "id",
+        "actions"
+      ],
+      "optional_args": [
+        "title",
+        "currency",
+        "horizon",
+        "decision_party",
+        "assumptions",
+        "case_limits",
+        "limit_policies",
+        "worlds",
+        "continuous_prior",
+        "current_channel",
+        "candidate_channels",
+        "observations",
+        "limit_verifications"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Exact Bayesian commitment gate with value of information, non-compensatory limits and per-limit breach policies, and Two-Ledger per-party accounts (commit_now, upgrade_channel, do_not_commit, blocked_by_limit, indeterminate_interval).",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Single real-world capital or commitment decision under physical uncertainty: competing actions, gross payoffs and physical consequences per affected party, pre-commitment sensors or audits, follow-up observations and limit verifications, and named permit or safety limits.",
+      "limitations": [
+        "capture.amount must be GROSS; the engine subtracts action capital.",
+        "Limits that are breach, unverified, or null block the action; never set an unresolved permit to pass.",
+        "Decision screening only, not spending or engineering clearance; show decision_record.display verbatim first."
+      ],
+      "common_pitfalls": [
+        "Passing net instead of gross capture amounts.",
+        "Marking a permit pass after a favorable inspection signal.",
         "Omitting decision_record.display in the user-facing response."
       ],
       "pairs_with": [
-        "information-physics/allocate_decision_portfolio",
-        "information-physics/price_measurement",
-        "information-physics/export_value_case"
+        "information-physics/allocate_portfolio",
+        "information-physics/audit_evidence",
+        "information-physics/seal_passport"
       ],
-      "schema_metadata": {
-        "enums": {
-          "current_fidelity": [
-            "F0",
-            "F1",
-            "F2",
-            "F3"
-          ],
-          "verified_fidelity": [
-            "F0",
-            "F1",
-            "F2",
-            "F3"
-          ]
-        },
-        "unit_args": [
-          "sink_c"
-        ]
-      },
+      "schema_metadata": {},
       "input_hints": [
-        "Each option in `options` MUST use `id`, `upfront_cost_currency` (NOT `upfront_cost`), and `financial_payoff_by_world` (`{world_id: gross_return}`, NOT `outcomes`). Set `is_safe_fallback: true` on a zero-cost do-nothing baseline.",
-        "Put unresolved permits/approvals in `case_guardrails` with value `null` (false = breached, true = verified pass). `checks` accepts `{id, cost, accuracy}` or explicit `matrix`."
+        "Requires `id` and `actions`; give one action `is_baseline: true`. Each action maps `outcomes_by_world` (`{world_id: [{party, kind: 'change', capture, real, limits}]}`); `capture.amount` is GROSS and the engine subtracts `capital`.",
+        "Unresolved permits/limits are `'unverified'`, failed ones `'breach'`. Add `candidate_channels` to price a check first. Always show `decision_record.display` verbatim."
       ],
       "example_args": {
+        "id": "kiln-heat-recovery",
         "currency": "USD",
+        "horizon": "5y",
+        "decision_party": "plant_owner",
+        "case_limits": {
+          "permit_approved": "pass"
+        },
         "worlds": [
-          {
-            "id": "high_t",
-            "probability": 0.45
-          },
           {
             "id": "low_t",
             "probability": 0.55
+          },
+          {
+            "id": "high_t",
+            "probability": 0.45
           }
         ],
-        "options": [
+        "current_channel": {
+          "id": "annual_mwh_meter",
+          "kind": "current",
+          "observes": {
+            "mode": "blind"
+          }
+        },
+        "candidate_channels": [
           {
-            "id": "direct_hx",
-            "upfront_cost_currency": 120000,
-            "financial_payoff_by_world": {
-              "high_t": 450000,
-              "low_t": 40000
+            "id": "stack_pyrometer",
+            "kind": "candidate",
+            "cost": {
+              "amount": 18000,
+              "currency": "USD"
+            },
+            "observes": {
+              "mode": "accuracy",
+              "value": 0.95
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "keep_as_is",
+            "is_baseline": true,
+            "capital": 0,
+            "outcomes_by_world": {
+              "low_t": [],
+              "high_t": []
             }
           },
           {
-            "id": "do_nothing",
-            "upfront_cost_currency": 0,
-            "financial_payoff_by_world": {
-              "high_t": 0,
-              "low_t": 0
-            },
-            "is_safe_fallback": true
-          }
-        ],
-        "checks": [
-          {
-            "id": "downhole_log",
-            "cost": 18000,
-            "accuracy": 0.95
+            "id": "install_heat_exchanger",
+            "capital": 120000,
+            "outcomes_by_world": {
+              "low_t": [
+                {
+                  "party": "plant_owner",
+                  "kind": "change",
+                  "capture": {
+                    "amount": 40000,
+                    "currency": "USD",
+                    "mechanism": "avoided_fuel_cost"
+                  },
+                  "real": [
+                    {
+                      "metric": "exergy_destruction_avoided",
+                      "amount": 150,
+                      "unit": "MWh_ex",
+                      "fidelity": "F1",
+                      "direction": "higher_is_better"
+                    }
+                  ],
+                  "limits": {
+                    "flue_dew_point": "pass"
+                  }
+                }
+              ],
+              "high_t": [
+                {
+                  "party": "plant_owner",
+                  "kind": "change",
+                  "capture": {
+                    "amount": 450000,
+                    "currency": "USD",
+                    "mechanism": "avoided_fuel_cost"
+                  },
+                  "real": [
+                    {
+                      "metric": "exergy_destruction_avoided",
+                      "amount": 900,
+                      "unit": "MWh_ex",
+                      "fidelity": "F1",
+                      "direction": "higher_is_better"
+                    }
+                  ],
+                  "limits": {
+                    "flue_dew_point": "pass"
+                  }
+                }
+              ]
+            }
           }
         ]
       }
     },
     {
-      "tool_id": "information-physics/allocate_decision_portfolio",
+      "tool_id": "information-physics/allocate_portfolio",
       "server": "information-physics",
-      "name": "allocate_decision_portfolio",
+      "name": "allocate_portfolio",
       "layer": 5,
       "category": "portfolio_mckp",
-      "summary": "PRIMARY CAPITAL ALLOCATOR: Allocate a real capital budget and optional max_projects cap across multiple competing multi-action and check-first decisions via exact MCKP while quarantining guardrail-blocked projects.",
-      "description": "PRIMARY CAPITAL ALLOCATOR: Allocate a real capital budget and optional max_projects cap across multiple competing multi-action and check-first decisions via exact MCKP while quarantining guardrail-blocked projects. Include unresolved approvals in each project's case_guardrails with null values. Inspection signals do not waive those requirements. This is screening, not clearance.",
+      "summary": "EXACT CAPITAL ALLOCATOR: Allocate a constrained currency budget (and optional max_projects or multi-period schedule) across competing Cases via exact Branch-and-Bound MCKP while quarantining limit-blocked cases.",
+      "description": "EXACT CAPITAL ALLOCATOR: Allocate a constrained currency budget (and optional max_projects or multi-period schedule) across competing Cases via exact Branch-and-Bound MCKP while quarantining limit-blocked cases. Discounts financial NPV only; never discounts physical real consequences. Screening only, not clearance.",
       "required_args": [
-        "projects"
+        "cases"
       ],
       "optional_args": [
         "budget_currency",
         "max_projects",
         "capital_basis",
-        "work_budget_units",
         "optimizer",
+        "work_budget_units",
         "discount_rate",
         "periods"
       ],
       "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact Multiple-Choice Knapsack (MCKP) capital allocator jointly selecting act_now tiers and check_first playbooks while quarantining guardrail-blocked projects.",
+      "accuracy_notes": "Exact Branch-and-Bound Multiple-Choice Knapsack allocation across competing Cases, including check-first options and multi-period schedules, while quarantining limit-blocked cases.",
       "latency_class": "fast_ms",
-      "typical_latency_ms": 10,
+      "typical_latency_ms": 5,
       "network_behavior": "offline",
-      "valid_domain": "Allocating a real plant/portfolio capex budget (budget_currency, optional max_projects, capital_basis='expected'|'worst_case_peak') across multiple competing projects with optional check-first playbooks.",
+      "valid_domain": "Allocating a capex or instrumentation budget (budget_currency, optional max_projects, capital_basis expected or worst_case_peak, optional periods) across multiple sites, projects, or measurement campaigns.",
       "limitations": [
-        "Quarantines any project with false/null guardrails regardless of ROI; inspection signals do not waive unresolved permits.",
-        "Screening tool only, not spending authority; render decision_record.display verbatim first."
+        "Cases must share one currency, have unique ids, and use point capture amounts.",
+        "Quarantines limit-blocked cases regardless of return; screening only, not spending authority."
       ],
       "common_pitfalls": [
-        "Using greedy ROI ranking manually instead of exact MCKP.",
-        "Forgetting capital_basis='worst_case_peak' when hard cash limits cannot be exceeded on bad check outcomes."
+        "Ranking by greedy ROI instead of using exact_mckp.",
+        "Forgetting capital_basis='worst_case_peak' when a hard cash cap cannot be exceeded after a bad check outcome."
       ],
       "pairs_with": [
-        "information-physics/evaluate_decision_policy",
-        "information-physics/export_value_case"
+        "information-physics/evaluate_case",
+        "information-physics/seal_passport"
       ],
       "schema_metadata": {
         "enums": {
@@ -2585,7 +2743,7 @@
           ],
           "optimizer": [
             "exact_mckp",
-            "greedy_top1"
+            "greedy"
           ]
         },
         "bounds": {
@@ -2597,212 +2755,141 @@
           },
           "work_budget_units": {
             "min": 1
+          },
+          "discount_rate": {
+            "min": 0
           }
         }
       },
       "input_hints": [
-        "Each entry in `projects` has the same schema as `evaluate_decision_policy` (`case_id`, `worlds`, `options` with `upfront_cost_currency` + `financial_payoff_by_world`, and `case_guardrails` where unresolved permits are `null` and failed safety limits are `false`).",
-        "Use `optimizer='exact_mckp'` and `budget_currency` (USD/EUR) for globally optimal discrete selection."
+        "`cases` holds `evaluate_case` Case objects (unique `id`, one `currency`, point `capture.amount` values); set `budget_currency` and optional `max_projects`.",
+        "Use `optimizer='exact_mckp'`; limit-blocked or unverified cases are quarantined, not funded."
       ],
       "example_args": {
         "budget_currency": 280000,
         "optimizer": "exact_mckp",
-        "projects": [
+        "capital_basis": "expected",
+        "cases": [
           {
-            "case_id": "SITE-A",
+            "id": "site-a",
+            "currency": "USD",
+            "decision_party": "operator",
+            "case_limits": {
+              "permit_approved": "pass"
+            },
             "worlds": [
               {
                 "id": "base",
                 "probability": 1.0
               }
             ],
-            "options": [
+            "actions": [
               {
-                "id": "a_hp",
-                "upfront_cost_currency": 120000,
-                "financial_payoff_by_world": {
-                  "base": 365000
+                "id": "skip",
+                "is_baseline": true,
+                "capital": 0,
+                "outcomes_by_world": {
+                  "base": []
                 }
-              }
-            ],
-            "case_guardrails": {
-              "safety_limit": true
-            }
-          }
-        ]
-      }
-    },
-    {
-      "tool_id": "information-physics/price_measurement",
-      "server": "information-physics",
-      "name": "price_measurement",
-      "layer": 5,
-      "category": "value_of_information",
-      "summary": "Quantify the cost of physical data blindness (MWh_ex, MJ/K, nats, and real money), rank candidate sensors/meters/audits by net $ VoI, ROI, payback, and break-even $/MWh_ex, and emit non-compensatory status-quo vs.",
-      "description": "Quantify the cost of physical data blindness (MWh_ex, MJ/K, nats, and real money), rank candidate sensors/meters/audits by net $ VoI, ROI, payback, and break-even $/MWh_ex, and emit non-compensatory status-quo vs. measured accounts.",
-      "required_args": [
-        "candidate_measurements",
-        "exergy_price_per_mwh_ex"
-      ],
-      "optional_args": [
-        "case_id",
-        "title",
-        "worlds",
-        "continuous_prior",
-        "current_channel",
-        "currency",
-        "sink_c",
-        "affected_party",
-        "current_fidelity",
-        "measured_fidelity",
-        "horizon_label",
-        "guardrails"
-      ],
-      "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact Value of Information (EVPI/EVSI in MWh_ex, MJ/K, nats, and currency), ROI, payback, and break-even $/MWh_ex for candidate sensors/meters/audits.",
-      "latency_class": "fast_ms",
-      "typical_latency_ms": 4,
-      "network_behavior": "offline",
-      "valid_domain": "Pricing whether a sensor, sub-meter, thermography survey, or plant audit is worth buying to resolve F0 physical data blindness.",
-      "limitations": [
-        "Single-asset measurement valuation; for allocating an instrumentation budget across many sites use rank_measurement_portfolio.",
-        "Requires explicit exergy_price_per_mwh_ex and calibrated candidate_measurements channels."
-      ],
-      "common_pitfalls": [
-        "Confusing price_measurement (exergy-priced audit VoI) with evaluate_decision_policy (full multi-option capex + contingency playbook)."
-      ],
-      "pairs_with": [
-        "exergy-ledger/get_blindness_index",
-        "information-physics/rank_measurement_portfolio",
-        "information-physics/evaluate_decision_policy"
-      ],
-      "schema_metadata": {
-        "enums": {
-          "current_fidelity": [
-            "F0",
-            "F1",
-            "F2",
-            "F3"
-          ],
-          "measured_fidelity": [
-            "F0",
-            "F1",
-            "F2",
-            "F3"
-          ]
-        },
-        "unit_args": [
-          "exergy_price_per_mwh_ex",
-          "sink_c"
-        ]
-      },
-      "input_hints": [
-        "Each world in `worlds` requires `id` and `exergy_destroyed_mwh` (avoidable exergy destruction in MWh_ex) plus `probability`. Supply `candidate_measurements` (`{id, cost, accuracy}`) and `exergy_price_per_mwh_ex`."
-      ],
-      "example_args": {
-        "worlds": [
-          {
-            "id": "hot",
-            "probability": 0.5,
-            "exergy_destroyed_mwh": 400.0
-          },
-          {
-            "id": "mild",
-            "probability": 0.5,
-            "exergy_destroyed_mwh": 120.0
-          }
-        ],
-        "candidate_measurements": [
-          {
-            "id": "temp_meter",
-            "cost": 5000,
-            "accuracy": 0.95
-          }
-        ],
-        "exergy_price_per_mwh_ex": 80.0
-      }
-    },
-    {
-      "tool_id": "information-physics/rank_measurement_portfolio",
-      "server": "information-physics",
-      "name": "rank_measurement_portfolio",
-      "layer": 5,
-      "category": "portfolio_mckp",
-      "summary": "Solve exact Multiple-Choice Knapsack (MCKP) allocation of an instrumentation/audit budget across blind physical assets (with Value of Computation and optional max_deployments cap) while quarantining guardrail-blocked cases.",
-      "description": "Solve exact Multiple-Choice Knapsack (MCKP) allocation of an instrumentation/audit budget across blind physical assets (with Value of Computation and optional max_deployments cap) while quarantining guardrail-blocked cases.",
-      "required_args": [
-        "cases"
-      ],
-      "optional_args": [
-        "budget_currency",
-        "max_deployments",
-        "work_budget_units",
-        "optimizer"
-      ],
-      "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact MCKP allocation of an instrumentation/audit budget across multiple blind physical assets with Value of Computation.",
-      "latency_class": "fast_ms",
-      "typical_latency_ms": 8,
-      "network_behavior": "offline",
-      "valid_domain": "Choosing which sensors, meters, or audits to deploy across multiple blind facilities under a fixed measurement budget and optional max_deployments cap.",
-      "limitations": [
-        "Allocates measurement/instrumentation budgets only; for mixed capex + check-first project portfolios use allocate_decision_portfolio."
-      ],
-      "common_pitfalls": [
-        "Using rank_measurement_portfolio when projects include full capital retrofits alongside checks."
-      ],
-      "pairs_with": [
-        "information-physics/price_measurement",
-        "exergy-ledger/get_blindness_index"
-      ],
-      "schema_metadata": {
-        "enums": {
-          "optimizer": [
-            "exact_mckp",
-            "greedy_top1"
-          ]
-        },
-        "bounds": {
-          "budget_currency": {
-            "min": 0
-          },
-          "max_deployments": {
-            "min": 0
-          },
-          "work_budget_units": {
-            "min": 1
-          }
-        }
-      },
-      "input_hints": [],
-      "example_args": {
-        "budget_currency": 15000.0,
-        "cases": [
-          {
-            "case_id": "steam-header-1",
-            "title": "Steam header sensor",
-            "exergy_price_per_mwh_ex": 85.0,
-            "worlds": [
-              {
-                "id": "low",
-                "description": "180 C",
-                "value": 180.0,
-                "probability": 0.5,
-                "exergy_destroyed_mwh": 120.0
               },
               {
-                "id": "high",
-                "description": "320 C",
-                "value": 320.0,
-                "probability": 0.5,
-                "exergy_destroyed_mwh": 300.0
+                "id": "retrofit",
+                "capital": 160000,
+                "outcomes_by_world": {
+                  "base": [
+                    {
+                      "party": "operator",
+                      "kind": "change",
+                      "capture": {
+                        "amount": 420000,
+                        "currency": "USD",
+                        "mechanism": "net_savings"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "site-b",
+            "currency": "USD",
+            "decision_party": "operator",
+            "case_limits": {
+              "permit_approved": "pass"
+            },
+            "worlds": [
+              {
+                "id": "base",
+                "probability": 1.0
               }
             ],
-            "candidate_measurements": [
+            "actions": [
               {
-                "id": "thermocouple",
-                "accuracy": 0.95,
-                "cost": 3000.0
+                "id": "skip",
+                "is_baseline": true,
+                "capital": 0,
+                "outcomes_by_world": {
+                  "base": []
+                }
+              },
+              {
+                "id": "retrofit",
+                "capital": 120000,
+                "outcomes_by_world": {
+                  "base": [
+                    {
+                      "party": "operator",
+                      "kind": "change",
+                      "capture": {
+                        "amount": 365000,
+                        "currency": "USD",
+                        "mechanism": "net_savings"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "site-c",
+            "currency": "USD",
+            "decision_party": "operator",
+            "case_limits": {
+              "permit_approved": "unverified"
+            },
+            "worlds": [
+              {
+                "id": "base",
+                "probability": 1.0
+              }
+            ],
+            "actions": [
+              {
+                "id": "skip",
+                "is_baseline": true,
+                "capital": 0,
+                "outcomes_by_world": {
+                  "base": []
+                }
+              },
+              {
+                "id": "retrofit",
+                "capital": 150000,
+                "outcomes_by_world": {
+                  "base": [
+                    {
+                      "party": "operator",
+                      "kind": "change",
+                      "capture": {
+                        "amount": 300000,
+                        "currency": "USD",
+                        "mechanism": "net_savings"
+                      }
+                    }
+                  ]
+                }
               }
             ]
           }
@@ -2810,430 +2897,334 @@
       }
     },
     {
-      "tool_id": "information-physics/evaluate_resource_bounded_identifiability",
+      "tool_id": "information-physics/audit_capture_gap",
       "server": "information-physics",
-      "name": "evaluate_resource_bounded_identifiability",
+      "name": "audit_capture_gap",
       "layer": 5,
-      "category": "channel_identifiability",
-      "summary": "Audit whether a claim and its protected guardrails are identified within an authorized integer compute budget (B*), pricing compute cost, real compute MWh_ex, and net VoC.",
-      "description": "Audit whether a claim and its protected guardrails are identified within an authorized integer compute budget (B*), pricing compute cost, real compute MWh_ex, and net VoC.",
-      "required_args": [
-        "claim",
-        "threshold",
-        "worlds",
-        "budget_steps",
-        "authorized_budget_units"
-      ],
+      "category": "capture_gap_attribution",
+      "summary": "Compute conservative interval Capture Gap ([capture_low - attributed_high, capture_high - attributed_low]) with explicit comparability blockers (unit, period, basis, F0, unverified exclusivity) and conservative Attribution Closure (within_consequence, possible_overissuance, or overissued).",
+      "description": "Compute conservative interval Capture Gap ([capture_low - attributed_high, capture_high - attributed_low]) with explicit comparability blockers (unit, period, basis, F0, unverified exclusivity) and conservative Attribution Closure (within_consequence, possible_overissuance, or overissued). Unstated fidelity is F0.",
+      "required_args": [],
       "optional_args": [
-        "case_id",
-        "relation",
-        "currency",
-        "sink_c",
-        "affected_party",
-        "fidelity_tier",
-        "guardrails"
-      ],
-      "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact audit of whether a claim and its guardrails become identified within an integer compute budget B*, pricing compute cost, MWh_ex, and net Value of Computation (VoC).",
-      "latency_class": "fast_ms",
-      "typical_latency_ms": 4,
-      "network_behavior": "offline",
-      "valid_domain": "Deciding whether spending additional simulation/analysis compute steps (within authorized_budget_units) actually resolves an engineering claim or guardrail.",
-      "limitations": [
-        "Evaluates identifiability over the declared worlds and budget_steps model; does not execute the underlying simulations."
-      ],
-      "common_pitfalls": [
-        "Treating extra compute budget as capable of resolving physical observation blindness that only a field sensor can resolve."
-      ],
-      "pairs_with": [
-        "information-physics/evaluate_channel_identification",
-        "information-physics/export_value_case"
-      ],
-      "schema_metadata": {
-        "enums": {
-          "fidelity_tier": [
-            "F0",
-            "F1",
-            "F2",
-            "F3"
-          ],
-          "relation": [
-            "at_least",
-            "at_most"
-          ]
-        },
-        "bounds": {
-          "authorized_budget_units": {
-            "min": 0
-          }
-        },
-        "unit_args": [
-          "sink_c"
-        ]
-      },
-      "input_hints": [],
-      "example_args": {
-        "claim": "exergy savings >= 100 MWh_ex",
-        "threshold": 100.0,
-        "authorized_budget_units": 100,
-        "worlds": [
-          {
-            "id": "low",
-            "description": "below target",
-            "value": 60.0,
-            "probability": 0.4,
-            "protected_requirement_met": true
-          },
-          {
-            "id": "high",
-            "description": "above target",
-            "value": 150.0,
-            "probability": 0.6,
-            "protected_requirement_met": true
-          }
-        ],
-        "budget_steps": [
-          {
-            "budget_units": 10,
-            "channel": {
-              "id": "coarse",
-              "matrix": {
-                "low": {
-                  "s0": 1.0
-                },
-                "high": {
-                  "s0": 1.0
-                }
-              }
-            }
-          },
-          {
-            "budget_units": 80,
-            "channel": {
-              "id": "exact",
-              "matrix": {
-                "low": {
-                  "s_low": 1.0
-                },
-                "high": {
-                  "s_high": 1.0
-                }
-              }
-            }
-          }
-        ]
-      }
-    },
-    {
-      "tool_id": "information-physics/evaluate_channel_identification",
-      "server": "information-physics",
-      "name": "evaluate_channel_identification",
-      "layer": 5,
-      "category": "channel_identifiability",
-      "summary": "Evaluate whether current disclosures identify a claim under partial observation; returns identified value intervals, claim status, guardrail checks, EVPI/EVSI, and ranked next measurements.",
-      "description": "Evaluate whether current disclosures identify a claim under partial observation; returns identified value intervals, claim status, guardrail checks, EVPI/EVSI, and ranked next measurements.",
-      "required_args": [
-        "claim",
-        "threshold",
-        "worlds",
-        "channels",
-        "current_channel_id"
-      ],
-      "optional_args": [
-        "relation"
-      ],
-      "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact partial-observation interval identification, claim verification status, guardrail check, and EVPI/EVSI over discrete observation channels.",
-      "latency_class": "fast_ms",
-      "typical_latency_ms": 3,
-      "network_behavior": "offline",
-      "valid_domain": "Auditing whether current disclosures/measurements prove a threshold claim (e.g., exergy_savings >= threshold) or leave an unidentifiable interval.",
-      "limitations": [
-        "Discrete world and channel matrix representation; continuous states must be discretized into representative worlds."
-      ],
-      "common_pitfalls": [
-        "Claiming a threshold is proven when the identified interval straddles the threshold."
-      ],
-      "pairs_with": [
-        "information-physics/compute_channel_projection",
-        "information-physics/price_measurement"
-      ],
-      "schema_metadata": {
-        "enums": {
-          "relation": [
-            "at_least",
-            "at_most"
-          ]
-        }
-      },
-      "input_hints": [],
-      "example_args": {
-        "claim": "net benefit >= 50",
-        "threshold": 50.0,
-        "worlds": [
-          {
-            "id": "w_low",
-            "description": "low state",
-            "value": 20.0,
-            "probability": 0.5,
-            "protected_requirement_met": true
-          },
-          {
-            "id": "w_high",
-            "description": "high state",
-            "value": 100.0,
-            "probability": 0.5,
-            "protected_requirement_met": true
-          }
-        ],
-        "channels": [
-          {
-            "id": "blind",
-            "matrix": {
-              "w_low": {
-                "u": 1.0
-              },
-              "w_high": {
-                "u": 1.0
-              }
-            },
-            "cost": 0.0
-          },
-          {
-            "id": "meter",
-            "matrix": {
-              "w_low": {
-                "lo": 0.95,
-                "hi": 0.05
-              },
-              "w_high": {
-                "lo": 0.05,
-                "hi": 0.95
-              }
-            },
-            "cost": 5.0
-          }
-        ],
-        "current_channel_id": "blind"
-      }
-    },
-    {
-      "tool_id": "information-physics/compute_channel_projection",
-      "server": "information-physics",
-      "name": "compute_channel_projection",
-      "layer": 5,
-      "category": "channel_identifiability",
-      "summary": "Project two physical-state distributions through an observation channel and audit the Data Processing Inequality (visible vs.",
-      "description": "Project two physical-state distributions through an observation channel and audit the Data Processing Inequality (visible vs. hidden distinguishability in nats and bits).",
-      "required_args": [
-        "p",
-        "q",
-        "channel"
-      ],
-      "optional_args": [],
-      "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact information-theoretic channel projection and Data Processing Inequality (DPI) audit in nats and bits.",
-      "latency_class": "instant_sub_ms",
-      "typical_latency_ms": 2,
-      "network_behavior": "offline",
-      "valid_domain": "Quantifying how much distinguishability (KL / mutual information in nats & bits) between two physical distributions p and q survives a coarse/noisy sensor or disclosure channel.",
-      "limitations": [
-        "Requires normalized discrete probability distributions p, q and stochastic channel matrix."
-      ],
-      "common_pitfalls": [
-        "Supplying unnormalized rows in channel matrix."
-      ],
-      "pairs_with": [
-        "information-physics/evaluate_channel_identification"
-      ],
-      "schema_metadata": {},
-      "input_hints": [],
-      "example_args": {
-        "p": {
-          "w_low": 0.8,
-          "w_high": 0.2
-        },
-        "q": {
-          "w_low": 0.2,
-          "w_high": 0.8
-        },
-        "channel": {
-          "id": "noisy_meter",
-          "matrix": {
-            "w_low": {
-              "lo": 0.85,
-              "hi": 0.15
-            },
-            "w_high": {
-              "lo": 0.15,
-              "hi": 0.85
-            }
-          }
-        }
-      }
-    },
-    {
-      "tool_id": "information-physics/build_real_value_account",
-      "server": "information-physics",
-      "name": "build_real_value_account",
-      "layer": 5,
-      "category": "audit_passport",
-      "summary": "Build a per-party non-compensatory Physical-Economic Account with named guardrails, keeping financial cash flow, physical exergy/entropy, and protected limits separate.",
-      "description": "Build a per-party non-compensatory Physical-Economic Account with named guardrails, keeping financial cash flow, physical exergy/entropy, and protected limits separate.",
-      "required_args": [
         "id",
-        "label",
-        "account_type",
-        "affected_party",
-        "fidelity_tier"
-      ],
-      "optional_args": [
-        "unit",
-        "currency",
-        "dimensions",
-        "protected_threshold_met",
-        "guardrails",
-        "notes"
+        "title",
+        "capture",
+        "attributed_value",
+        "consequence",
+        "claims"
       ],
       "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact non-compensatory per-party Physical-Economic Account separating currency, physical exergy/entropy, affected parties, and named guardrails.",
+      "accuracy_notes": "Conservative interval Capture Gap between captured and attributed value with comparability blockers, plus Attribution Closure that flags claims exceeding the physical consequence (overissuance).",
       "latency_class": "instant_sub_ms",
       "typical_latency_ms": 1,
       "network_behavior": "offline",
-      "valid_domain": "Constructing structured per-party accounts (operator, community, grid, regulator) with separate financial, physical, and guardrail ledgers before sealing a Value Case.",
+      "valid_domain": "Auditing how much attributed value is not captured, and whether multiple parties' credit or savings claims add up to more than the measured physical consequence (double counting).",
       "limitations": [
-        "Accounting structure builder only; performs no optimization or cash-flow modeling."
+        "Unstated fidelity is F0 and blocks comparison; money sides also need matching unit, period, basis, and exclusivity_verified.",
+        "Does not certify legal entitlement and invents no shadow prices."
       ],
       "common_pitfalls": [
-        "Collapsing physical MWh_ex or guardrail status into a single dollar score."
+        "Omitting fidelity on claims, which blocks Attribution Closure.",
+        "Comparing amounts from different periods or units."
       ],
       "pairs_with": [
-        "information-physics/export_value_case",
-        "information-physics/evaluate_decision_policy"
+        "information-physics/evaluate_case",
+        "information-physics/seal_passport"
+      ],
+      "schema_metadata": {},
+      "input_hints": [
+        "Send `capture` with `attributed_value` and/or `consequence` with `claims`. Every side and claim needs `fidelity` (unstated is F0 and blocks); the money sides also need matching `unit`, `period`, `basis` and `exclusivity_verified: true`."
+      ],
+      "example_args": {
+        "id": "waste-heat-credit-audit",
+        "capture": {
+          "amount": {
+            "low": 40000,
+            "high": 55000
+          },
+          "unit": "USD",
+          "period": "2026",
+          "basis": "nominal",
+          "exclusivity_verified": true,
+          "fidelity": "F2"
+        },
+        "attributed_value": {
+          "amount": {
+            "low": 80000,
+            "high": 110000
+          },
+          "unit": "USD",
+          "period": "2026",
+          "basis": "nominal",
+          "exclusivity_verified": true,
+          "fidelity": "F2"
+        },
+        "consequence": {
+          "amount": {
+            "low": 900,
+            "high": 1100
+          },
+          "unit": "MWh_ex",
+          "metric": "exergy_destruction_avoided",
+          "period": "2026",
+          "fidelity": "F2"
+        },
+        "claims": [
+          {
+            "id": "utility",
+            "party": "utility",
+            "amount": 700,
+            "unit": "MWh_ex",
+            "period": "2026",
+            "fidelity": "F2"
+          },
+          {
+            "id": "host_plant",
+            "party": "host_plant",
+            "amount": 550,
+            "unit": "MWh_ex",
+            "period": "2026",
+            "fidelity": "F2"
+          }
+        ]
+      }
+    },
+    {
+      "tool_id": "information-physics/seal_passport",
+      "server": "information-physics",
+      "name": "seal_passport",
+      "layer": 5,
+      "category": "audit_passport",
+      "summary": "Compute or verify result == compute(kind, input) and seal (kind, input, result, parent_passport_digest) into a canonical v2 SHA-256 passport.",
+      "description": "Compute or verify result == compute(kind, input) and seal (kind, input, result, parent_passport_digest) into a canonical v2 SHA-256 passport. Rejects forged or mismatched results.",
+      "required_args": [
+        "kind",
+        "input"
+      ],
+      "optional_args": [
+        "result",
+        "parent_passport_digest",
+        "parent_passport",
+        "title",
+        "provenance",
+        "scope_and_nonclaims"
+      ],
+      "accuracy_class": "exact_combinatorial",
+      "accuracy_notes": "Recomputes the engine result from its input and seals kind, input, result, and parent digest into a canonical v2 SHA-256 passport; forged results are rejected.",
+      "latency_class": "instant_sub_ms",
+      "typical_latency_ms": 1,
+      "network_behavior": "offline",
+      "valid_domain": "Sealing an evidence audit, case evaluation, portfolio allocation, or capture-gap audit into a tamper-evident, reproducible record with provenance and non-claims.",
+      "limitations": [
+        "Seals reproducibility and integrity only; does not certify field truth, compliance, or spending approval."
+      ],
+      "common_pitfalls": [
+        "Presenting a sealed passport as regulatory or engineering certification."
+      ],
+      "pairs_with": [
+        "information-physics/verify_passport",
+        "information-physics/evaluate_case"
       ],
       "schema_metadata": {
         "enums": {
-          "account_type": [
-            "asset_state",
-            "service_flow",
-            "intervention_change",
-            "mechanism_impact"
-          ],
-          "fidelity_tier": [
-            "F0",
-            "F1",
-            "F2",
-            "F3"
+          "kind": [
+            "audit_evidence",
+            "evaluate_case",
+            "allocate_portfolio",
+            "audit_capture_gap"
           ]
         }
       },
-      "input_hints": [],
+      "input_hints": [
+        "Pass `kind` (`audit_evidence`, `evaluate_case`, `allocate_portfolio`, `audit_capture_gap`) and the exact `input` of that call; the result is recomputed and sealed."
+      ],
       "example_args": {
-        "id": "retrofit-operator",
-        "label": "Heat pump retrofit operator account",
-        "account_type": "intervention_change",
-        "affected_party": "facility_operator",
-        "fidelity_tier": "F2",
-        "currency": "USD",
-        "dimensions": {
-          "financial_cash_flow": 50000.0,
-          "exergy_destruction_avoided_mwh_ex": 120.0
+        "kind": "audit_capture_gap",
+        "input": {
+          "id": "waste-heat-credit-audit",
+          "capture": {
+            "amount": {
+              "low": 40000,
+              "high": 55000
+            },
+            "unit": "USD",
+            "period": "2026",
+            "basis": "nominal",
+            "exclusivity_verified": true,
+            "fidelity": "F2"
+          },
+          "attributed_value": {
+            "amount": {
+              "low": 80000,
+              "high": 110000
+            },
+            "unit": "USD",
+            "period": "2026",
+            "basis": "nominal",
+            "exclusivity_verified": true,
+            "fidelity": "F2"
+          },
+          "consequence": {
+            "amount": {
+              "low": 900,
+              "high": 1100
+            },
+            "unit": "MWh_ex",
+            "metric": "exergy_destruction_avoided",
+            "period": "2026",
+            "fidelity": "F2"
+          },
+          "claims": [
+            {
+              "id": "utility",
+              "party": "utility",
+              "amount": 700,
+              "unit": "MWh_ex",
+              "period": "2026",
+              "fidelity": "F2"
+            },
+            {
+              "id": "host_plant",
+              "party": "host_plant",
+              "amount": 550,
+              "unit": "MWh_ex",
+              "period": "2026",
+              "fidelity": "F2"
+            }
+          ]
         },
-        "guardrails": {
-          "safety_limit_verified": true
-        }
+        "title": "Waste-heat credit audit 2026"
       }
     },
     {
-      "tool_id": "information-physics/export_value_case",
+      "tool_id": "information-physics/verify_passport",
       "server": "information-physics",
-      "name": "export_value_case",
+      "name": "verify_passport",
       "layer": 5,
       "category": "audit_passport",
-      "summary": "Mint a canonical, tamper-evident SHA-256 Value Case passport with explicit non-claims.",
-      "description": "Mint a canonical, tamper-evident SHA-256 Value Case passport with explicit non-claims.",
-      "required_args": [
-        "case_id",
-        "title"
-      ],
-      "optional_args": [
-        "accounts",
-        "identification",
-        "exergy_value_of_information",
-        "provenance"
-      ],
-      "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Canonical JSON serialization and tamper-evident SHA-256 Value Case passport with explicit non-claims.",
-      "latency_class": "instant_sub_ms",
-      "typical_latency_ms": 2,
-      "network_behavior": "offline",
-      "valid_domain": "Sealing a completed multi-layer Exergy Lab analysis (accounts, VoI, identification, provenance) into an auditable SHA-256 passport.",
-      "limitations": [
-        "Seals data integrity only — explicitly does NOT certify empirical field truth, regulatory compliance, or spending approval."
-      ],
-      "common_pitfalls": [
-        "Presenting a sealed SHA-256 passport as regulatory or engineering certification."
-      ],
-      "pairs_with": [
-        "information-physics/verify_value_case",
-        "information-physics/build_real_value_account"
-      ],
-      "schema_metadata": {},
-      "input_hints": [],
-      "example_args": {
-        "case_id": "boiler-retrofit-01",
-        "title": "Industrial steam boiler retrofit",
-        "accounts": []
-      }
-    },
-    {
-      "tool_id": "information-physics/verify_value_case",
-      "server": "information-physics",
-      "name": "verify_value_case",
-      "layer": 5,
-      "category": "audit_passport",
-      "summary": "Re-derive a Value Case passport SHA-256 digest and report what it does not certify.",
-      "description": "Re-derive a Value Case passport SHA-256 digest and report what it does not certify.",
+      "summary": "Verify a v2 (or legacy v1) passport's SHA-256 digest, re-execute input to confirm reproduced=true/false, verify any supplied parent_passport chain, and report explicit scope and non-claims.",
+      "description": "Verify a v2 (or legacy v1) passport's SHA-256 digest, re-execute input to confirm reproduced=true/false, verify any supplied parent_passport chain, and report explicit scope and non-claims.",
       "required_args": [
         "passport"
       ],
-      "optional_args": [],
+      "optional_args": [
+        "parent_passport"
+      ],
       "accuracy_class": "exact_combinatorial",
-      "accuracy_notes": "Exact SHA-256 digest re-derivation and tamper verification of a Value Case passport plus explicit non-certification statement.",
+      "accuracy_notes": "Re-derives the SHA-256 digest, re-executes the input to confirm the result reproduces, and checks an optional parent passport chain.",
       "latency_class": "instant_sub_ms",
-      "typical_latency_ms": 2,
+      "typical_latency_ms": 1,
       "network_behavior": "offline",
-      "valid_domain": "Verifying that a previously exported Value Case passport has not been altered since sealing.",
+      "valid_domain": "Verifying that a received decision or audit passport is untampered, reproducible, and correctly chained to its parent.",
       "limitations": [
-        "Checks cryptographic digest integrity only; does not re-run upstream physics or validate external assumptions."
+        "Digest integrity and reproduction only; does not validate the declared input assumptions."
       ],
       "common_pitfalls": [
-        "Treating cryptographic verification as proof that input assumptions were physically measured."
+        "Treating verification as proof that the inputs were physically measured."
       ],
       "pairs_with": [
-        "information-physics/export_value_case"
+        "information-physics/seal_passport"
       ],
       "schema_metadata": {},
-      "input_hints": [],
+      "input_hints": [
+        "Pass the whole `seal_passport` output as `passport` (and `parent_passport` to check a chain). A valid digest and reproduction do not certify the inputs were true."
+      ],
       "example_args": {
         "passport": {
-          "schema": "information-physics/value-case/v1",
+          "schema": "information-physics/passport/v2",
           "generator": "information-physics",
-          "generator_version": "0.4.1",
-          "case_id": "boiler-retrofit-01",
-          "title": "Industrial steam boiler retrofit",
-          "accounts": [],
-          "identification": null,
-          "exergy_value_of_information": null,
+          "generator_version": "1.1.1",
+          "kind": "audit_capture_gap",
+          "title": "Overissuance check",
+          "parent_passport_digest": null,
+          "input": {
+            "consequence": {
+              "amount": {
+                "low": 900,
+                "high": 1100
+              },
+              "unit": "MWh_ex",
+              "metric": "exergy_destruction_avoided",
+              "period": "2026",
+              "fidelity": "F2"
+            },
+            "claims": [
+              {
+                "id": "utility",
+                "party": "utility",
+                "amount": 700,
+                "unit": "MWh_ex",
+                "period": "2026",
+                "fidelity": "F2"
+              },
+              {
+                "id": "host_plant",
+                "party": "host_plant",
+                "amount": 550,
+                "unit": "MWh_ex",
+                "period": "2026",
+                "fidelity": "F2"
+              }
+            ]
+          },
+          "result": {
+            "id": "capture-gap-audit",
+            "title": "Capture Gap & Attribution Closure Audit",
+            "capture_gap": null,
+            "attribution_closure": {
+              "comparable": true,
+              "status": "overissued",
+              "metric": "exergy_destruction_avoided",
+              "unit": "MWh_ex",
+              "period": "2026",
+              "consequence_interval": {
+                "low": 900,
+                "high": 1100
+              },
+              "claims_sum_interval": {
+                "low": 1250,
+                "high": 1250
+              },
+              "excess_interval": {
+                "low": 150,
+                "high": 350
+              },
+              "closure_blockers": [],
+              "claims": [
+                {
+                  "id": "utility",
+                  "party": "utility",
+                  "unit": "MWh_ex",
+                  "fidelity": "F2",
+                  "amount": {
+                    "low": 700,
+                    "high": 700
+                  }
+                },
+                {
+                  "id": "host_plant",
+                  "party": "host_plant",
+                  "unit": "MWh_ex",
+                  "fidelity": "F2",
+                  "amount": {
+                    "low": 550,
+                    "high": 550
+                  }
+                }
+              ]
+            },
+            "shadow_prices_invented": false,
+            "certifies_legal_entitlement": false
+          },
           "provenance": {},
           "scope_and_nonclaims": [
-            "This passport records arithmetic over declared inputs, not a measurement.",
-            "A verified digest proves the payload is unchanged; it does not certify source truth.",
-            "Fidelity tiers travel with every number; F0 means the physical state is unstated.",
-            "A passport is not an authorization to spend, permit, or invest.",
-            "Vector dimensions are reported per party and are never blended into one scalar."
+            "This passport records deterministic arithmetic over declared inputs, not a measurement.",
+            "An unsigned SHA-256 digest detects edits only against an anchored or retained digest.",
+            "Self-reproduction proves result == compute(input), not that input claims were true.",
+            "A passport does not grant safety clearance, legal entitlement, or spending authority.",
+            "Two-Ledger parties, native units, and fidelity tiers are never blended into one scalar."
           ],
-          "digest": "b4c8d1626b2a29eccd45f08ddac0993d38867ca5e25822fc73f2fb5682aced02"
+          "digest": "36e6cab9858f57fbf3db9e26942508b321424c135ad9c21beabd1cacac58d6d9"
         }
       }
     }

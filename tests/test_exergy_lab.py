@@ -37,10 +37,10 @@ def test_stack_metadata_covers_all_five_layers_and_exact_60_tools():
         "exergy-imperative",
         "information-physics",
     ]
-    assert [layer.mcp_tool_count for layer in PYTHON_LAYERS] == [14, 18, 18, 10]
-    assert DOMAIN_MCP_TOOLS == 60
+    assert [layer.mcp_tool_count for layer in PYTHON_LAYERS] == [14, 18, 18, 6]
+    assert DOMAIN_MCP_TOOLS == 56
     assert ROUTER_MCP_TOOLS == 2
-    assert TOTAL_MCP_TOOLS == 62
+    assert TOTAL_MCP_TOOLS == 58
 
 
 @pytest.mark.parametrize("client", ["claude", "cursor", "vscode", "raw"])
@@ -91,8 +91,16 @@ def test_build_mcp_config_rejects_invalid_options():
 def test_skill_markdown_is_packaged_and_synced():
     md = get_skill_markdown()
     assert "name: exergy-lab" in md
-    assert "60" in md
-    assert "evaluate_decision_policy" in md
+    assert "56" in md
+    for tool in (
+        "audit_evidence",
+        "evaluate_case",
+        "allocate_portfolio",
+        "audit_capture_gap",
+        "seal_passport",
+        "verify_passport",
+    ):
+        assert tool in md
     assert "query_biosphere_restoration" in md
     assert "inspect_catalog" in md
     assert "evaluate_stranded_asset_tool" in md
@@ -163,7 +171,7 @@ def test_setup_agents_dry_run_and_project_install(tmp_path: Path):
 
     dry = setup_agents(project_dir=proj, mode="uvx", dry_run=True)
     assert dry["ok"] is True
-    assert dry["total_mcp_tools"] == 62
+    assert dry["total_mcp_tools"] == 58
     assert not (proj / ".vscode" / "mcp.json").exists()
     assert not (proj / ".agents" / "skills" / "exergy-lab" / "SKILL.md").exists()
 
@@ -196,16 +204,16 @@ def test_cli_version_setup_skill_mcp_config_and_demo_prompt(
     assert cli_main(["version", "--json"]) == 0
     ver_out = json.loads(capsys.readouterr().out)
     assert ver_out["exergy_lab"] == __version__
-    assert ver_out["domain_mcp_tools"] == 60
+    assert ver_out["domain_mcp_tools"] == 56
     assert ver_out["router_mcp_tools"] == 2
-    assert ver_out["total_mcp_tools"] == 62
+    assert ver_out["total_mcp_tools"] == 58
     assert ver_out["web_standard"] == EXERGY_FACTOR_URL
     assert len(ver_out["layers"]) == 5
 
     assert cli_main(["version"]) == 0
     plain = capsys.readouterr().out
     assert "exergy-lab" in plain
-    assert "60 domain + 2 router = 62 MCP tools" in plain
+    assert "56 domain + 2 router = 58 MCP tools" in plain
 
     proj = tmp_path / "cli-proj"
     proj.mkdir()
@@ -217,7 +225,7 @@ def test_cli_version_setup_skill_mcp_config_and_demo_prompt(
     )
     st_out = json.loads(capsys.readouterr().out)
     assert st_out["ok"] is True
-    assert st_out["total_mcp_tools"] == 62
+    assert st_out["total_mcp_tools"] == 58
     assert (proj / ".agents" / "skills" / "exergy-lab" / "SKILL.md").exists()
 
     assert cli_main(["skill"]) == 0
@@ -249,7 +257,7 @@ def test_cli_version_setup_skill_mcp_config_and_demo_prompt(
     assert cli_main(["demo-prompt"]) == 0
     demo = capsys.readouterr().out
     assert "exergy-ledger" in demo
-    assert "evaluate_decision_policy" in demo
+    assert "evaluate_case" in demo
 
     # Bare invocation with flags (no subcommand) defaults to setup (enables `uvx exergy-lab`)
     proj2 = tmp_path / "bare-proj"
@@ -260,7 +268,7 @@ def test_cli_version_setup_skill_mcp_config_and_demo_prompt(
     bare_out = json.loads(capsys.readouterr().out)
     assert bare_out["ok"] is True
     assert bare_out["dry_run"] is True
-    assert bare_out["total_mcp_tools"] == 62
+    assert bare_out["total_mcp_tools"] == 58
 
 
 def test_cli_doctor_and_download_db(
@@ -279,7 +287,7 @@ def test_cli_doctor_and_download_db(
     rc = cli_main(["doctor", "--json"])
     doc_out = json.loads(capsys.readouterr().out)
     assert len(doc_out["packages"]) == 5
-    assert doc_out["total_mcp_tools"] == 62
+    assert doc_out["total_mcp_tools"] == 58
     assert isinstance(rc, int)
 
 

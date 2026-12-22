@@ -19,7 +19,7 @@ from .schema import (
     WORKFLOW_MODES,
 )
 
-MODEL_VERSION = "2.0.0"
+MODEL_VERSION = "2.1.0"
 _MODEL_PATH = Path(__file__).resolve().parents[1] / "data" / "decision_model.npz"
 _CHAIN_LAYER_ORDER = {3: 0, 2: 1, 4: 2, 5: 3}
 
@@ -47,7 +47,7 @@ def _softmax(x: np.ndarray) -> np.ndarray:
 
 
 class DecisionModel:
-    """Compact pure-NumPy multi-task neural router over all 60 Exergy Lab MCP tools."""
+    """Compact pure-NumPy multi-task neural router over all 56 Exergy Lab MCP tools."""
 
     def __init__(self, weights_path: Path = _MODEL_PATH) -> None:
         raw = np.load(weights_path)

@@ -12,7 +12,7 @@ const packages = {
   "quantity-and-quality": ["0.15.1", "quantity-quality-mcp"],
   "exergy-ledger": ["0.5.1", "exergy-ledger-mcp"],
   "exergy-imperative": ["0.12.1", "exergy-mcp"],
-  "information-physics": ["0.4.1", "information-physics-mcp"],
+  "information-physics": ["1.1.1", "information-physics-mcp"],
 };
 const probeCode = [
   "import sys, importlib.metadata as m, json",

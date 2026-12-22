@@ -1,4 +1,4 @@
-"""Verified 60-tool accuracy, latency, domain, and limitations catalog."""
+"""Verified 56-tool accuracy, latency, domain, and limitations catalog."""
 
 from __future__ import annotations
 
@@ -17,13 +17,13 @@ def _load_raw() -> dict[str, Any]:
 
 @lru_cache(maxsize=1)
 def load_tool_profiles() -> tuple[dict[str, Any], ...]:
-    """Return all 60 verified tool profiles in canonical model index order."""
+    """Return all 56 verified tool profiles in canonical model index order."""
     return tuple(_load_raw()["tools"])
 
 
 @lru_cache(maxsize=1)
 def tool_id_order() -> tuple[str, ...]:
-    """Return the 60 canonical `<server>/<name>` tool IDs in model order."""
+    """Return the 56 canonical `<server>/<name>` tool IDs in model order."""
     return tuple(item["tool_id"] for item in load_tool_profiles())
 
 
@@ -40,7 +40,7 @@ def lookup_tool_profiles(
     accuracy_class: str | None = None,
     offline_only: bool = False,
 ) -> list[dict[str, Any]]:
-    """Return exact or filtered tool profiles across all 60 MCP tools."""
+    """Return exact or filtered tool profiles across all 56 MCP tools."""
     profiles = list(load_tool_profiles())
     if server:
         profiles = [p for p in profiles if p["server"] == server]

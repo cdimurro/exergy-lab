@@ -22,12 +22,12 @@ from exergy_lab.cli import main as cli_main
 from exergy_lab.decision import get_model_info, load_tool_profiles, tool_id_order
 
 
-def test_tool_catalog_covers_exact_60_unique_tools_with_limitations():
+def test_tool_catalog_covers_exact_56_unique_tools_with_limitations():
     profiles = load_tool_profiles()
-    assert len(profiles) == DOMAIN_MCP_TOOLS == 60
-    assert len(set(tool_id_order())) == 60
+    assert len(profiles) == DOMAIN_MCP_TOOLS == 56
+    assert len(set(tool_id_order())) == 56
     assert ROUTER_MCP_TOOLS == 2
-    assert TOTAL_MCP_TOOLS == 62
+    assert TOTAL_MCP_TOOLS == 58
     for prof in profiles:
         assert prof["server"] in {
             "quantity-and-quality",
@@ -75,15 +75,15 @@ def test_tool_catalog_covers_exact_60_unique_tools_with_limitations():
         ),
         (
             "Decide whether to ACT NOW or CHECK FIRST with a $15,000 audit under uncertain worlds and a hard compressor safety guardrail.",
-            "information-physics/evaluate_decision_policy",
+            "information-physics/evaluate_case",
         ),
         (
             "Allocate a $250,000 plant capex budget across 5 competing retrofit sites via exact MCKP while quarantining blocked projects.",
-            "information-physics/allocate_decision_portfolio",
+            "information-physics/allocate_portfolio",
         ),
         (
             "Re-derive the SHA-256 digest of a sealed Value Case passport to verify tamper-evidence.",
-            "information-physics/verify_value_case",
+            "information-physics/verify_passport",
         ),
     ],
 )
@@ -199,8 +199,8 @@ def test_cli_decide_route_and_profile(capsys: pytest.CaptureFixture[str]):
     prof_out = json.loads(capsys.readouterr().out)
     assert prof_out["count"] == 1
     assert prof_out["profiles"][0]["accuracy_class"] == "reference_eos"
-    assert len(lookup_tool_profiles(server="information-physics")) == 10
-    assert get_model_info()["tool_count"] == 60
+    assert len(lookup_tool_profiles(server="information-physics")) == 6
+    assert get_model_info()["tool_count"] == 56
 
 
 def test_router_mcp_server_stdio_protocol():
@@ -229,7 +229,7 @@ def test_router_mcp_server_stdio_protocol():
         sc = rec["structuredContent"]
         assert sc["ok"] is True
         assert any(
-            r["tool_id"] == "information-physics/allocate_decision_portfolio"
+            r["tool_id"] == "information-physics/allocate_portfolio"
             for r in sc["recommendations"]
         )
 
@@ -237,7 +237,7 @@ def test_router_mcp_server_stdio_protocol():
             "tools/call",
             {
                 "name": "inspect_exergy_tool_profile",
-                "arguments": {"tool": "evaluate_decision_policy"},
+                "arguments": {"tool": "evaluate_case"},
             },
         )
         assert prof["isError"] is False
@@ -282,8 +282,6 @@ def test_verified_example_args_schema_metadata_and_abstention_guidance():
     assert "secondary_example_args" in cs_prof
     assert cs_prof["input_hints"]
 
-    alloc_prof = lookup_tool_profiles(
-        "information-physics/allocate_decision_portfolio"
-    )[0]
+    alloc_prof = lookup_tool_profiles("information-physics/allocate_portfolio")[0]
     assert "enums" in alloc_prof["schema_metadata"]
     assert "optimizer" in alloc_prof["schema_metadata"]["enums"]

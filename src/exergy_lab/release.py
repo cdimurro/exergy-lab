@@ -13,7 +13,7 @@ LEDGER_RECORDS = 20_113
 LEDGER_SPEC = "0.2"
 
 
-__version__ = "0.4.1"
+__version__ = "0.5.0"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 
@@ -121,11 +121,12 @@ STACK_LAYERS: tuple[StackLayer, ...] = (
         mcp_registry_name="io.github.cdimurro/information-physics",
         mcp_server_key="information-physics",
         mcp_command="information-physics-mcp",
-        mcp_tool_count=10,
-        version="0.4.1",
+        mcp_tool_count=6,
+        version="1.1.1",
         role=(
-            "Physical-economic decision engine (act_now vs check_first, exact MCKP "
-            "capital allocation, VoI, RBI & non-compensatory accounting)"
+            "Physical-economic decision engine (evidence audits, commit/check/block "
+            "case verdicts, exact MCKP capital allocation, capture-gap audits, "
+            "sealed decision passports)"
         ),
     ),
 )
@@ -148,7 +149,7 @@ ROUTER_LAYER = StackLayer(
     version=__version__,
     protocol_name="Exergy Lab Decision Router",
     role=(
-        "Instant (<3 ms) trained neural decision model for 60-tool routing, "
+        "Instant (<3 ms) trained neural decision model for 56-tool routing, "
         "multi-layer chaining, abstention guardrails, and accuracy/limitation cards"
     ),
 )

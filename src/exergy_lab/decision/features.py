@@ -146,11 +146,11 @@ _CUE_PATTERNS: tuple[re.Pattern[str], ...] = (
         re.I,
     ),
     re.compile(
-        r"\b(?:voi|value\s+of\s+information|evpi|evsi|sensor|meter|audit|price_measurement|break[- ]even\s+\$/mwh)\b",
+        r"\b(?:voi|value\s+of\s+information|evpi|evsi|sensor|meter|audit|audit_evidence|break[- ]even\s+\$/mwh)\b",
         re.I,
     ),
     re.compile(
-        r"\b(?:guardrail|permit|safety\s+approval|unresolved|blocked_by_guardrail|non[- ]compensatory|affected\s+part)\b",
+        r"\b(?:guardrail|permit|safety\s+approval|unresolved|blocked_by_limit|non[- ]compensatory|affected\s+part)\b",
         re.I,
     ),
     re.compile(
@@ -162,11 +162,11 @@ _CUE_PATTERNS: tuple[re.Pattern[str], ...] = (
         re.I,
     ),
     re.compile(
-        r"\b(?:passport|sha-?256|tamper[- ]evident|export_value_case|verify_value_case|real\s+value\s+account)\b",
+        r"\b(?:passport|sha-?256|tamper[- ]evident|seal_passport|verify_passport|real\s+value\s+account)\b",
         re.I,
     ),
     re.compile(
-        r"\b(?:instrumentation\s+budget|measurement\s+portfolio|max_deployments|rank_measurement)\b",
+        r"\b(?:instrumentation\s+budget|measurement\s+portfolio|max_deployments|allocate_portfolio)\b",
         re.I,
     ),
     re.compile(

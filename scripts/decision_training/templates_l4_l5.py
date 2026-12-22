@@ -1,6 +1,8 @@
-"""Distinct phrasing families for all 28 tools in Layer 4 (Imperative) and Layer 5 (InfoPhysics)."""
+"""Distinct phrasing families for all 24 tools in Layer 4 (Imperative) and Layer 5 (InfoPhysics)."""
 
 from __future__ import annotations
+
+from templates_l5 import TOOL_TEMPLATES_L5
 
 TOOL_TEMPLATES_L4_L5: dict[str, list[tuple[str, str]]] = {
     # ---------------- Layer 4: exergy-imperative (18 tools) ----------------
@@ -184,105 +186,5 @@ TOOL_TEMPLATES_L4_L5: dict[str, list[tuple[str, str]]] = {
         ("elec_loop_opt", "Optimize a liquid-cooled electronics thermal loop or battery storage system design across a parameter grid."),
         ("18_models_opt", "Run optimize_system_design over one of the 18 built-in Second-Law engineering models with constraints."),
     ],
-    # ---------------- Layer 5: information-physics (10 tools) ----------------
-    "information-physics/evaluate_decision_policy": [
-        ("act_vs_check", "Decide whether to ACT NOW, CHECK FIRST, or DO NOT ACT on a ${capex_alt} retrofit under uncertain physical worlds and a ${audit_cost} temperature audit."),
-        ("contingency_play", "Generate a signal-by-signal contingency playbook for a plant investment with candidate worlds, gross payoffs, and a hard safety guardrail."),
-        ("guardrail_block", "Evaluate a single-project capital decision where a compressor safety permit is unresolved (null) or breached (false)."),
-        ("f0_worlds_policy", "Carry candidate F0 physical temperature worlds and competing boiler/heat-pump options into evaluate_decision_policy."),
-        ("single_capex_voi", "Compare upfront capital options with gross financial_payoff_by_world, exergy_avoided_by_world, and optional pre-commitment checks."),
-        ("should_audit", "Should we buy a ${audit_cost} measurement audit before committing ${capex_alt} to a heat-pump retrofit, or act immediately?"),
-        ("policy_record", "Produce a deterministic decision_record recommending act_now, check_first, do_not_act, or blocked_by_guardrail."),
-        ("voi_decision", "Evaluate an asymmetric capital decision under uncertainty with named non-compensatory guardrails and pre-commitment checks."),
-    ],
-    "information-physics/allocate_decision_portfolio": [
-        ("mckp_budget", "Allocate a ${budget} plant capex budget across {n_sites} competing retrofit projects (with act_now tiers and check_first playbooks) via exact MCKP."),
-        ("max_proj_cap", "Solve exact Multiple-Choice Knapsack capital allocation under budget_currency={budget} and max_projects={max_p} while quarantining guardrail-blocked sites."),
-        ("worst_case_cap", "Allocate a tight ${budget} capital budget with capital_basis='worst_case_peak' across multi-site energy projects."),
-        ("multi_site_mckp", "Optimize capital allocation across 5 industrial sites with competing options, audits, and hard permit guardrails."),
-        ("portfolio_alloc", "Which combination of act_now projects and check_first playbooks maximizes expected net value within a ${budget} budget?"),
-        ("quarantine_port", "Run allocate_decision_portfolio to enforce budget and guardrail quarantine across competing plant upgrades."),
-        ("capex_knapsack", "Solve an exact MCKP portfolio allocation across multiple facilities with optional work_budget_units."),
-        ("site_portfolio", "Jointly allocate a ${budget} decarbonization capex pool across 4 sites with check-first contingencies."),
-    ],
-    "information-physics/price_measurement": [
-        ("sensor_voi", "Price the Value of Information (net $ VoI, ROI, payback, break-even $/MWh_ex) of installing a ${audit_cost} temperature sensor on a blind asset."),
-        ("blindness_cost", "Quantify the cost of physical data blindness in MWh_ex, MJ/K, nats, and USD for candidate sub-meters and audits."),
-        ("rank_audits", "Rank three candidate plant audits/sensors by net dollar VoI and break-even exergy price ($/MWh_ex)."),
-        ("meter_payback", "Is a ${audit_cost} ultrasonic flow and temperature audit worth buying at exergy_price_per_mwh_ex=${price}?"),
-        ("price_blind", "Call price_measurement on candidate_measurements over uncertain physical worlds to emit status-quo vs. measured accounts."),
-        ("voi_roi", "Calculate EVSI, net VoI, ROI, and payback period for a diagnostic thermography survey on an F0 boiler."),
-        ("break_even_voi", "Find the break-even $/MWh_ex exergy price where a plant instrumentation upgrade pays for itself."),
-        ("sensor_worth", "Price candidate field sensors to resolve temperature uncertainty on a blind industrial heat stream."),
-    ],
-    "information-physics/rank_measurement_portfolio": [
-        ("inst_budget", "Allocate a ${budget} instrumentation and audit budget across multiple blind physical assets via exact MCKP."),
-        ("sensor_fleet", "Choose which sensors and plant audits to deploy across {n_sites} blind facilities under max_deployments={max_p}."),
-        ("meas_mckp", "Run rank_measurement_portfolio to optimize metering deployments across blind sites with Value of Computation."),
-        ("audit_portfolio", "Prioritize a fleet-wide sub-metering budget of ${budget} while quarantining guardrail-blocked assets."),
-        ("multi_sensor_alloc", "Solve an exact MCKP allocation of an audit budget across 6 blind energy assets."),
-        ("deploy_meters", "Select the optimal portfolio of measurement campaigns under a fixed ${budget} instrumentation cap."),
-        ("blind_fleet", "Rank and allocate sensor/audit investments across multiple F0 blind sites."),
-        ("voc_meters", "Optimize multi-asset instrumentation deployment with work_budget_units and max_deployments."),
-    ],
-    "information-physics/evaluate_resource_bounded_identifiability": [
-        ("rbi_budget", "Audit whether a claim and its protected guardrails become identified within an authorized integer compute budget B*={b_star}."),
-        ("voc_compute", "Price compute cost, real compute MWh_ex, and net Value of Computation (VoC) across incremental budget_steps."),
-        ("compute_worth", "Is spending extra simulation compute units (authorized_budget_units={b_star}) justified to identify a threshold claim?"),
-        ("rbi_audit", "Run evaluate_resource_bounded_identifiability to check whether compute budget B* resolves claim identifiability."),
-        ("bounded_ident", "Evaluate resource-bounded identifiability and compute exergy footprint for a multi-step solver budget."),
-        ("net_voc", "Calculate net Value of Computation and guardrail identifiability under a strict integer compute cap."),
-        ("compute_steps", "Audit whether budget_steps up to B*={b_star} can certify a physical claim or if it remains unidentifiable."),
-        ("rbi_claim", "Assess claim identifiability and compute-exergy cost within an authorized simulation budget."),
-    ],
-    "information-physics/evaluate_channel_identification": [
-        ("partial_obs", "Evaluate whether current disclosures/channel observations identify a threshold claim or leave an ambiguous interval."),
-        ("evpi_evsi_ch", "Compute identified value intervals, claim status, guardrail checks, EVPI/EVSI, and ranked next measurements across channels."),
-        ("channel_claim", "Audit whether channel '{ch_id}' proves claim >= {thresh} under partial observation of discrete worlds."),
-        ("disclose_ident", "Check if current facility disclosures identify a compliance threshold or which observation channel resolves it."),
-        ("ident_interval", "Return exact identified intervals and EVSI over candidate observation channels."),
-        ("obs_channel", "Run evaluate_channel_identification for a claim, threshold, worlds, and observation channels."),
-        ("claim_ident", "Determine whether a noisy sensor channel suffices to verify a physical savings claim above threshold {thresh}."),
-        ("next_channel", "Rank candidate observation channels by EVSI for identifying an uncertain engineering claim."),
-    ],
-    "information-physics/compute_channel_projection": [
-        ("dpi_audit", "Project two physical-state distributions p and q through a noisy observation channel and audit the Data Processing Inequality."),
-        ("nats_bits", "Compute visible versus hidden KL distinguishability in nats and bits after projecting p and q through a channel matrix."),
-        ("info_loss", "Measure how much statistical distinguishability between distributions p and q is lost by a coarse reporting channel."),
-        ("channel_proj", "Run compute_channel_projection on discrete distributions p, q and stochastic channel matrix."),
-        ("kl_dpi", "Verify Data Processing Inequality bounds (visible vs. hidden nats and bits) for a sensor channel."),
-        ("proj_pq", "Project prior/alternative state distributions through an observation matrix to quantify information loss."),
-        ("sensor_dpi", "Quantify information degradation in nats and bits across a lossy metering channel."),
-        ("distinguish_dpi", "Calculate visible and hidden distinguishability under a discrete channel projection."),
-    ],
-    "information-physics/build_real_value_account": [
-        ("per_party_acct", "Build a per-party non-compensatory Physical-Economic Account separating cash flow, exergy/entropy, and named guardrails."),
-        ("stakeholder_acct", "Construct separate operator, community, and regulator accounts keeping USD, MWh_ex, and safety limits unblended."),
-        ("non_comp_acct", "Assemble a structured real-value account with fidelity_tier, affected_party, dimensions, and guardrails."),
-        ("party_ledger", "Create an affected-party Physical-Economic Account record prior to exporting a Value Case passport."),
-        ("real_val_acct", "Call build_real_value_account to record financial and physical dimensions separately for '{party}'."),
-        ("separate_dims", "Build a non-compensatory account ensuring protected safety thresholds cannot be traded off against dollars."),
-        ("account_builder", "Construct a typed Physical-Economic Account for affected_party='{party}' at fidelity F2."),
-        ("multi_party", "Structure distinct stakeholder accounts with named guardrails in information-physics."),
-    ],
-    "information-physics/export_value_case": [
-        ("mint_passport", "Mint a canonical, tamper-evident SHA-256 Value Case passport with explicit non-claims from completed accounts and VoI."),
-        ("seal_case", "Export and cryptographically seal a multi-layer Exergy Lab analysis as a SHA-256 Value Case passport."),
-        ("value_passport", "Generate an auditable SHA-256 Value Case record including accounts, identification, provenance, and non-claims."),
-        ("export_seal", "Run export_value_case to produce a tamper-evident audit passport for case '{case_id}'."),
-        ("audit_seal", "Seal our decision analysis and provenance metadata into a canonical JSON SHA-256 passport."),
-        ("create_passport", "Package Real Value Accounts and VoI results into an export_value_case passport."),
-        ("sha256_case", "Create a deterministic SHA-256 Value Case passport stating explicitly what it does not certify."),
-        ("seal_decision", "Export a tamper-evident Value Case artifact for audit archival."),
-    ],
-    "information-physics/verify_value_case": [
-        ("verify_pass", "Re-derive the SHA-256 digest of a Value Case passport to verify tamper-evidence and report explicit non-certifications."),
-        ("check_tamper", "Check whether a previously exported Value Case JSON passport has been modified since sealing."),
-        ("audit_passport", "Run verify_value_case on a sealed passport payload to validate its cryptographic SHA-256 hash."),
-        ("validate_seal", "Verify the integrity digest of an Exergy Lab Value Case passport."),
-        ("check_sha256", "Confirm a Value Case passport's SHA-256 seal matches its canonical content."),
-        ("passport_check", "Inspect and cryptographically verify a received Value Case passport."),
-        ("rederive_hash", "Recompute the canonical SHA-256 hash of a Value Case passport and list what it does not certify."),
-        ("verify_case", "Verify tamper-evidence of a sealed Value Case JSON object."),
-    ],
+    **TOOL_TEMPLATES_L5,
 }

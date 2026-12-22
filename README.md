@@ -8,7 +8,7 @@
 [![M8ven Score](https://m8ven.ai/badge/mcp/cdimurro/exergy-lab)](https://m8ven.ai/mcp/cdimurro/exergy-lab?s=readme)
 
 One-command installer, Virtual MCP (vMCP v2.0) gateway, and unified CLI giving
-scientists, engineers, and coding agents 60 deterministic tools across
+scientists, engineers, and coding agents 56 deterministic tools across
 **physics, thermodynamics, materials, economics, environmental impacts, and human health**.
 
 > **Core physical principle:** 1 MWh of 80 °C heat is not 1 MWh of electricity.
@@ -16,26 +16,26 @@ scientists, engineers, and coding agents 60 deterministic tools across
 > Gouy–Stodola exergy destruction $X_{\text{dest}} = T_0 S_{\text{gen}}$, and
 > verify physical blindness (`F0`) and safety guardrails before committing capital.
 
-## Quick Install (60 MCP Tools + Agent Skill)
+## Quick Install (56 MCP Tools + Agent Skill)
 
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
 **Recommended: install persistently with `uv`.** These commands install the
-`0.4.1` release.
+`0.5.0` release.
 
 ```bash
-uv tool install --python 3.11 "exergy-lab==0.4.1"
+uv tool install --python 3.11 "exergy-lab==0.5.0"
 exergy-lab setup --dry-run
 exergy-lab setup
 exergy-lab doctor --strict
 ```
 
-For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.4.1" setup`.
+For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.5.0" setup`.
 It writes an absolute `uvx` path with version-pinned server arguments, not
 temporary executables from the uv cache. Evicting that cache may require
 downloading packages again. If you move or uninstall uv, rerun setup with the
 new uv location. Python developers can instead run
-`python -m pip install "exergy-lab==0.4.1"` in their persistent environment and use
+`python -m pip install "exergy-lab==0.5.0"` in their persistent environment and use
 `python -m exergy_lab setup` (Windows: `py -m exergy_lab setup` when the launcher
 selects that environment).
 
@@ -51,7 +51,7 @@ server offline. To diagnose missing data, run `exergy-lab download-db`, or set
 CoolProp fluid calculations are included in the base and the pinned uvx
 config. Optional file/data features are available through `exergy-lab[all]`.
 
-## The 5-Layer Exergy Lab Stack (60 MCP Tools Exact)
+## The 5-Layer Exergy Lab Stack (56 MCP Tools Exact)
 
 | Layer | Repository | PyPI Package | Python Import | CLI / MCP Script | MCP Tools | Python | Role |
 | :---: | :--- | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -59,28 +59,28 @@ config. Optional file/data features are available through `exergy-lab[all]`.
 | 2 | [`cdimurro/quantity-and-quality`](https://github.com/cdimurro/quantity-and-quality) | [`quantity-and-quality`](https://pypi.org/project/quantity-and-quality/) | `quantity_quality` | `quantity-quality` / `quantity-quality-mcp` | **14** | 3.9+ | Deterministic thermodynamic physics kernel (Carnot, matching, separation) |
 | 3 | [`cdimurro/exergy-ledger`](https://github.com/cdimurro/exergy-ledger) | [`exergy-ledger`](https://pypi.org/project/exergy-ledger/) | `exergy_ledger` | `exergy-ledger` / `exergy-ledger-mcp` | **18** | 3.11+ | Unified 3-domain physical-state SQLite database (20,113 rows, explicit `F0` tiers) |
 | 4 | [`cdimurro/the-exergy-imperative`](https://github.com/cdimurro/the-exergy-imperative) | [`exergy-imperative`](https://pypi.org/project/exergy-imperative/) | `exergy_imperative` | `exergy` / `exergy-imperative` / `exergy-mcp` | **18** | 3.11+ | Material/pinch/system design optimization, 15 keyless open scientific APIs, 92-element Szargut chemistry, 18 byproduct valorization pathways, circularity, biosphere & economics |
-| 5 | [`cdimurro/information-physics`](https://github.com/cdimurro/information-physics) | [`information-physics`](https://pypi.org/project/information-physics/) | `information_physics` | `information-physics` / `information-physics-mcp` | **10** | 3.9+ | Physical-economic decision engine (`act_now` vs `check_first`, exact MCKP capital allocation, VoI, RBI & non-compensatory accounting) |
-| **Total** | | | | | **60** | **3.11+** | **All 4 Python packages are published on PyPI and listed in the official MCP Registry (`io.github.cdimurro/*`)** |
+| 5 | [`cdimurro/information-physics`](https://github.com/cdimurro/information-physics) | [`information-physics`](https://pypi.org/project/information-physics/) | `information_physics` | `information-physics` / `information-physics-mcp` | **6** | 3.9+ | Physical-economic decision engine (evidence audits, commit/check/block case verdicts, exact MCKP capital allocation, capture-gap audits & sealed decision passports) |
+| **Total** | | | | | **56** | **3.11+** | **All 4 Python packages are published on PyPI and listed in the official MCP Registry (`io.github.cdimurro/*`)** |
 
-Plus the bundled **`exergy-lab-router`** advisor MCP server (**2 read-only tools**: `recommend_exergy_tools`, `inspect_exergy_tool_profile` — **62 MCP tools total**) running a pure-NumPy trained decision model in **<3 ms** locally with live-verified `example_args`, `input_hints`, multi-layer chain recommendations, and explicit abstention/misuse guards (ideal-gas vs. CoolProp real-fluid EOS, `(P,s)`/`(P,h)` state-pair limits, and `F0` unstated-temperature boundaries).
+Plus the bundled **`exergy-lab-router`** advisor MCP server (**2 read-only tools**: `recommend_exergy_tools`, `inspect_exergy_tool_profile` — **58 MCP tools total**) running a pure-NumPy trained decision model in **<3 ms** locally with live-verified `example_args`, `input_hints`, multi-layer chain recommendations, and explicit abstention/misuse guards (ideal-gas vs. CoolProp real-fluid EOS, `(P,s)`/`(P,h)` state-pair limits, and `F0` unstated-temperature boundaries).
 
-## Virtual MCP (vMCP v2.0) Mode — Up to 93% Fewer Context Tokens
+## Virtual MCP (vMCP v2.0) Mode — Up to 94% Fewer Context Tokens
 
-Mounting all 5 standalone servers on eager MCP clients loads **62 tool schemas (~22,050 tokens/turn)** before the user asks a question. `exergy-lab` ships an opt-in **single-process local Virtual MCP (vMCP v2.0)** gateway (`exergy-lab vmcp` / `exergy-lab-vmcp`) supporting stdio and Streamable HTTP (`--transport http`), SHA-256 audit logging (`--audit-log`), composable `+` profiles (e.g. `thermal-pinch+capital-decision`), custom JSON manifests, and an active **5-tool router gateway** including `run_exergy_pipeline` (chain multi-step workflows in one call via `$steps.<id>.<field>` / `$prev.<field>`):
+Mounting all 5 standalone servers on eager MCP clients loads **58 tool schemas (~21,900 tokens/turn)** before the user asks a question. `exergy-lab` ships an opt-in **single-process local Virtual MCP (vMCP v2.0)** gateway (`exergy-lab vmcp` / `exergy-lab-vmcp`) supporting stdio and Streamable HTTP (`--transport http`), SHA-256 audit logging (`--audit-log`), composable `+` profiles (e.g. `thermal-pinch+capital-decision`), custom JSON manifests, and an active **5-tool router gateway** including `run_exergy_pipeline` (chain multi-step workflows in one call via `$steps.<id>.<field>` / `$prev.<field>`):
 
 | vMCP Profile | Exposed Tools | Best For |
 | :--- | :---: | :--- |
-| `router` (default) | **5** | Active gateway across all 60 tools (`recommend_exergy_tools`, `inspect_exergy_tool_profile`, `call_exergy_tool`, `call_open_world_exergy_tool`, `run_exergy_pipeline`) |
+| `router` (default) | **5** | Active gateway across all 56 tools (`recommend_exergy_tools`, `inspect_exergy_tool_profile`, `call_exergy_tool`, `call_open_world_exergy_tool`, `run_exergy_pipeline`) |
 | `physics-core` | **10** | Offline thermodynamic physics & notation verification |
 | `thermal-pinch` | **8** | Process heat, electrification, storage & Linnhoff pinch + HEN audits |
 | `circularity-esg` | **8** | Material circularity, symbiosis, biosphere & human-health screening |
-| `capital-decision` | **6** | Project economics, Value of Information & non-compensatory value cases |
+| `capital-decision` | **7** | Evidence audits, case verdicts, portfolio allocation, capture gap, passports & project economics |
 | `datacenter-cooling` | **8** | Liquid cooling, HAPropsSI psychrometrics & thermal-stack design |
 | `steam-cycles` | **7** | Real-fluid CoolProp `(P,h)`/`(P,s)`/`(h,s)` steam/power cycles & pinch |
 | `hydrogen-ccs` | **7** | Hydrogen compression/liquefaction, DAC/CCS, synfuels & separation work |
 | `solar-storage` | **8** | Solar PV/PVT, BESS/Carnot/thermal storage & seasonal `T0` profiles |
-| `offline-strict` | **57** | Air-gapped / strict offline mode: blocks open-world APIs & locks `run_workflow` to `dry-run` |
-| `full` | **62** | All 60 domain tools + 2 router tools in 1 single process with compacted schemas |
+| `offline-strict` | **53** | Air-gapped / strict offline mode: blocks open-world APIs & locks `run_workflow` to `dry-run` |
+| `full` | **58** | All 56 domain tools + 2 router tools in 1 single process with compacted schemas |
 
 ```bash
 # Inspect live measured token footprints for all built-in profiles
@@ -96,6 +96,9 @@ exergy-lab vmcp --manifest ./my-plant-vmcp.json
 ```
 
 ## Observed Benchmarks (Privacy-Safe Summary)
+
+These results were measured on exergy-lab 0.4.x (60 domain tools, Information
+Physics 0.4.1). They have not been re-run for 0.5.0.
 
 Across controlled, isolated evaluations using deterministic numerical grading (no LLM-as-judge):
 
@@ -116,7 +119,7 @@ source checkout after installing the suite and downloading the Ledger. The
 empirical output reports `IHEU-01887` with its published energy quantity and
 unknown (`F0`) temperature. It reports **no point exergy for that record**.
 The separate hypothetical 1,000 MWh retrofit explicitly assumes temperatures,
-boiler efficiency, heat-pump COP, payoff, guardrails and audit accuracy; none
+boiler efficiency, heat-pump COP, payoff, limits and audit accuracy; none
 are observations about `IHEU-01887`. It uses the physics, engineering, and
 decision layers for screening, not permission to install or commit capital.
 
@@ -141,13 +144,13 @@ exergy-lab doctor --strict               # Actual stdio probes and pinned SQLite
 exergy-lab doctor --strict --mode uvx    # Verify the generated uvx launchers
 exergy-lab download-db                   # Dataset v0.4.3, separate from Ledger code 0.4.6
 
-# Instant (<3 ms) trained decision model for 60-tool routing, chains & limitations
+# Instant (<3 ms) trained decision model for 56-tool routing, chains & limitations
 exergy-lab decide "Compare a 900 C gas boiler vs 85 C heat pump for 500 MWh heat"
 exergy-lab decide "Allocate $250k capex across 5 sites via MCKP" --json
 exergy-lab profile calculate_stream      # Verified accuracy class, latency & limitations
 exergy-lab router-mcp                    # Run the bundled 2-tool stdio router MCP server
 exergy-lab vmcp --list-profiles          # Inspect single-process vMCP profiles & token savings
-exergy-lab vmcp --profile router         # Run the 5-tool vMCP gateway over stdio (~93% fewer tokens)
+exergy-lab vmcp --profile router         # Run the 5-tool vMCP gateway over stdio (~94% fewer tokens)
 exergy-lab setup --vmcp router           # Configure 1 vMCP server instead of 5 standalone servers
 
 # Print MCP JSON for this machine (or --portable templates) and a 4-server demo prompt
@@ -173,8 +176,13 @@ exergy-lab mcp-config --format codex
 exergy-lab mcp-config --format opencode
 ```
 
+0.5.0 moves to Information Physics 1.1.1, whose six tools (`audit_evidence`,
+`evaluate_case`, `allocate_portfolio`, `audit_capture_gap`, `seal_passport`,
+`verify_passport`) replace the ten 0.4.x tools. Update any custom vMCP
+manifest or prompt that names an old tool.
+
 For an upgrade, back up your client config, run
-`uv tool install --upgrade --python 3.11 "exergy-lab==0.4.1"` and preview setup.
+`uv tool install --upgrade --python 3.11 "exergy-lab==0.5.0"` and preview setup.
 Setup preserves comments in VS Code and OpenCode JSONC and leaves unowned
 fields (such as environment settings and disabled states) in place.
 Conflicting transports or customized launch commands are skipped and reported;

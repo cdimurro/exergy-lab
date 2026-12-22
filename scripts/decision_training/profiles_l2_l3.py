@@ -12,9 +12,8 @@ PROFILES_L2_L3: dict[str, dict] = {
         "latency_class": "coolprop_ms",
         "typical_latency_ms": 15,
         "network_behavior": "offline",
-        "valid_domain": "Real-fluid states (IF97::Water, R134a, CO2, NH3, Nitrogen, Air) given (T,P), (T,Q), or (P,Q), plus electricity, fuel, mechanical, and heat streams.",
+        "valid_domain": "Real-fluid states (IF97::Water, R134a, CO2, NH3, Nitrogen, Air, and mixtures) via native 2-of-6 state pairs ((T,P), (T,Q), (P,Q), (P,h), (P,s), (h,s), (T,s)), HAPropsSI humid_air psychrometrics, isentropic components (turbine/compressor/pump/valve), plus electricity, fuel, mechanical, and heat streams.",
         "limitations": [
-            "Accepts (T,P), (T,Q), or (P,Q) fluid states only; does NOT accept (P,h), (P,s), or (h,s) directly — for a single throttling (P,h) or turbine (P,s) exit, use 2-3 secant (T_guess, P2) calls with local script interpolation instead of blind bisection.",
             "Uses CoolProp real-fluid EOS, NOT constant-cp textbook ideal gas; do not substitute for problems specifying fixed cp/k/R ideal-gas assumptions.",
             "Returns enthalpy/entropy/exergy in metadata (enthalpy_kj_kg, entropy_kj_kg_k), not a canonical phase-region string (e.g. 'superheated vapor').",
         ],
@@ -282,7 +281,7 @@ PROFILES_L2_L3: dict[str, dict] = {
             "Excludes or flags F0 blind records without stated temperatures.",
         ],
         "common_pitfalls": ["Treating reversible COP ceiling as actual equipment COP without applying Carnot efficiency (typically 0.4-0.55)."],
-        "pairs_with": ["quantity-and-quality/assess_exergy_match", "exergy-imperative/optimize_exergy_matching_tool", "information-physics/evaluate_decision_policy"],
+        "pairs_with": ["quantity-and-quality/assess_exergy_match", "exergy-imperative/optimize_exergy_matching_tool", "information-physics/evaluate_case"],
     },
     "exergy-ledger/recompute_t0_preview": {
         "layer": 3,
@@ -324,7 +323,7 @@ PROFILES_L2_L3: dict[str, dict] = {
             "Does not perform full superheated steam CoolProp enthalpy/entropy calculations (use calculate_stream for exact steam states).",
         ],
         "common_pitfalls": ["Confusing gauge pressure (barg/psig) with absolute pressure (bar_abs)."],
-        "pairs_with": ["exergy-ledger/get_blindness_index", "information-physics/price_measurement", "quantity-and-quality/calculate_stream"],
+        "pairs_with": ["exergy-ledger/get_blindness_index", "information-physics/audit_evidence", "quantity-and-quality/calculate_stream"],
     },
     "exergy-ledger/analyze_exergy_wedge": {
         "layer": 3,
@@ -348,9 +347,9 @@ PROFILES_L2_L3: dict[str, dict] = {
         "typical_latency_ms": 14,
         "network_behavior": "sqlite_cache_download",
         "valid_domain": "Quantifying where physical temperature/state data is missing across countries, sectors, or data sources (Eurostat, EIA, IHEU).",
-        "limitations": ["Measures reporting blindness inside the ledger; does not price sensor ROI in currency (chain into information-physics/price_measurement)."],
+        "limitations": ["Measures reporting blindness inside the ledger; does not price sensor ROI in currency (chain into information-physics/audit_evidence)."],
         "common_pitfalls": ["Estimating blindness manually from a limited query_ledger slice instead of calling get_blindness_index."],
-        "pairs_with": ["exergy-ledger/summarize_ledger", "information-physics/price_measurement"],
+        "pairs_with": ["exergy-ledger/summarize_ledger", "information-physics/audit_evidence"],
     },
     "exergy-ledger/match_symbiosis": {
         "layer": 3,
@@ -468,8 +467,8 @@ PROFILES_L2_L3: dict[str, dict] = {
         "typical_latency_ms": 2,
         "network_behavior": "offline",
         "valid_domain": "Quick deterministic unit-service cost ($/MWh_service), replacement incremental capex NPV, or stranded waste-heat accounting.",
-        "limitations": ["Single-project deterministic accounting contract; does not handle multi-world uncertainty or VoI (use information-physics/evaluate_decision_policy)."],
+        "limitations": ["Single-project deterministic accounting contract; does not handle multi-world uncertainty or VoI (use information-physics/evaluate_case)."],
         "common_pitfalls": ["Mixing full replacement capex with incremental alternative_capex_usd over unavoidable_replacement_usd."],
-        "pairs_with": ["exergy-imperative/evaluate_project_economics", "information-physics/evaluate_decision_policy"],
+        "pairs_with": ["exergy-imperative/evaluate_project_economics", "information-physics/evaluate_case"],
     },
 }

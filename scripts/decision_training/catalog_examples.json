@@ -1,0 +1,216 @@
+{
+  "quantity-and-quality/report_energy": {
+    "quantity": 100.0,
+    "unit": "MWh_th",
+    "exergy_factor": 0.17,
+    "reference": "Th = 80 C, T0 = 20 C"
+  },
+  "quantity-and-quality/capabilities": {},
+  "quantity-and-quality/minimum_separation_work": {
+    "target_mole_fraction": 0.01,
+    "molar_mass_g_per_mol": 63.546,
+    "sink_c": 20.0
+  },
+  "quantity-and-quality/circularity_exergy_advantage": {
+    "virgin_mole_fraction": 0.005,
+    "secondary_mole_fraction": 0.85,
+    "molar_mass_g_per_mol": 63.546,
+    "sink_c": 20.0
+  },
+  "quantity-and-quality/registry": {},
+  "quantity-and-quality/tiers": {},
+  "quantity-and-quality/reference_examples": {},
+  "quantity-and-quality/reference_example": {
+    "reference_id": "electricity-delivered"
+  },
+  "exergy-ledger/list_sources": {},
+  "exergy-ledger/get_chain_view": {
+    "limit": 5
+  },
+  "exergy-ledger/find_electrification_opportunities": {
+    "max_temp_c": 150.0,
+    "limit": 5
+  },
+  "exergy-ledger/recompute_t0_preview": {
+    "sink_c": 25.0,
+    "limit": 5
+  },
+  "exergy-ledger/verify_notation": {
+    "notation": "100 MWh_th, fx = 0.17 [Th = 80 C, T0 = 20 C]"
+  },
+  "exergy-ledger/analyze_exergy_wedge": {
+    "max_temp_c": 150.0,
+    "limit": 5
+  },
+  "exergy-ledger/get_blindness_index": {
+    "top_n": 5
+  },
+  "exergy-ledger/match_symbiosis": {
+    "limit": 5
+  },
+  "exergy-ledger/screen_thermal_storage": {
+    "storage_temps_c": [
+      90.0,
+      300.0,
+      600.0
+    ],
+    "sink_c": 20.0
+  },
+  "exergy-ledger/run_exergy_benchmark": {},
+  "exergy-ledger/describe_ledger": {},
+  "exergy-ledger/query_material_circularity": {
+    "limit": 5
+  },
+  "exergy-ledger/query_biosphere_restoration": {
+    "limit": 5
+  },
+  "exergy-ledger/query_exergy_mismatch": {
+    "max_fx": 0.35,
+    "limit": 5
+  },
+  "exergy-ledger/evaluate_accounting_case": {
+    "mode": "delivered_service_cost",
+    "price_per_input_unit": 40.0,
+    "input_unit": "MWh",
+    "efficiency_or_cop": 0.85,
+    "annual_service_mwh": 1000.0
+  },
+  "exergy-imperative/calculate_exergy": {
+    "inputs": {
+      "technology": "natural-gas-boiler",
+      "energy": 100.0
+    },
+    "mode": "execute"
+  },
+  "exergy-imperative/assess_process": {
+    "inputs": {
+      "template": "compressed air",
+      "energy": 1000.0,
+      "country": "USA"
+    },
+    "mode": "execute"
+  },
+  "exergy-imperative/screen_impacts": {
+    "inputs": {
+      "carrier": "natural gas",
+      "energy": 1000.0
+    },
+    "mode": "execute"
+  },
+  "exergy-imperative/estimate_public_health_benefits": {
+    "inputs": {
+      "region": "Rocky Mountains",
+      "project_type": "Uniform EE",
+      "energy": 1000.0
+    },
+    "mode": "execute"
+  },
+  "exergy-imperative/evaluate_project_economics": {
+    "inputs": {
+      "capital_cost": 100000.0,
+      "annual_energy_savings_mwh": 500.0,
+      "energy_price_per_mwh": 60.0,
+      "project_life_years": 10,
+      "discount_rate": 0.07
+    },
+    "mode": "execute"
+  },
+  "exergy-imperative/analyze_system": {
+    "inputs": {
+      "name": "motor-drive",
+      "components": [
+        {
+          "id": "drive",
+          "kind": "converter"
+        }
+      ],
+      "flows": [
+        {
+          "id": "in",
+          "energy": 100.0,
+          "target": "drive",
+          "carrier": "electricity"
+        },
+        {
+          "id": "out",
+          "energy": 85.0,
+          "source": "drive",
+          "carrier": "shaft-work"
+        },
+        {
+          "id": "loss",
+          "energy": 15.0,
+          "exergy": 0.0,
+          "source": "drive",
+          "role": "loss"
+        }
+      ]
+    },
+    "mode": "execute"
+  },
+  "exergy-imperative/analyze_material_balance": {
+    "inputs": {
+      "name": "dryer-balance",
+      "components": [
+        {
+          "id": "dryer",
+          "kind": "converter"
+        }
+      ],
+      "streams": [
+        {
+          "id": "wet_feed",
+          "material": "wet_solids",
+          "mass": 100.0,
+          "unit": "kg",
+          "target": "dryer"
+        },
+        {
+          "id": "dry_product",
+          "material": "dry_solids",
+          "mass": 80.0,
+          "unit": "kg",
+          "source": "dryer"
+        },
+        {
+          "id": "vapor",
+          "material": "water_vapor",
+          "mass": 20.0,
+          "unit": "kg",
+          "source": "dryer"
+        }
+      ]
+    },
+    "mode": "execute"
+  },
+  "exergy-imperative/capabilities": {},
+  "exergy-imperative/run_workflow": {
+    "recipe": {
+      "schema_version": "1.0",
+      "workflow": "assessment",
+      "mode": "dry-run",
+      "inputs": {
+        "technology": "air-source-heat-pump",
+        "energy": 100.0
+      }
+    }
+  },
+  "exergy-imperative/assess_biosphere_impact_tool": {
+    "thermal_reject_mwh": 500.0,
+    "reject_temp_c": 45.0,
+    "co2_emitted_tonnes": 100.0
+  },
+  "exergy-imperative/screen_restoration_option_tool": {
+    "intervention_type": "direct_air_capture",
+    "target_quantity": 1000.0,
+    "theoretical_min_mwh_ex_per_unit": 0.14,
+    "empirical_mwh_ex_per_unit": 1.5,
+    "unit_label": "tCO2"
+  },
+  "exergy-imperative/evaluate_stranded_asset_tool": {
+    "capital_cost": 1000000.0,
+    "commissioning_year": 2020,
+    "planned_life_years": 20,
+    "retirement_year": 2030
+  }
+}

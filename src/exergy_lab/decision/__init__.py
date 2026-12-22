@@ -1,4 +1,4 @@
-"""Instantaneous trained Exergy Lab Decision Model for 60-tool routing & limitations."""
+"""Instantaneous trained Exergy Lab Decision Model for 56-tool routing & limitations."""
 
 from __future__ import annotations
 

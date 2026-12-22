@@ -22,6 +22,7 @@ from .profiles import (
     VmcpProfile,
     apply_virtual_tool_spec,
     compact_tool_schema,
+    dedupe_shared_schemas,
     get_vmcp_profile,
     load_vmcp_manifest,
 )
@@ -219,7 +220,7 @@ class VmcpServer:
             tools.append(shaped)
             dispatch[shaped["name"]] = (server_key, raw["name"], vt)
 
-        self._exposed_tools = tools
+        self._exposed_tools = dedupe_shared_schemas(tools) if self.compact else tools
         self._dispatch = dispatch
 
     def list_tools(self) -> list[dict[str, Any]]:

@@ -76,6 +76,32 @@ def compact_tool_schema(tool: dict[str, Any]) -> dict[str, Any]:
     return cloned
 
 
+def dedupe_shared_schemas(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Replace array items that repeat another exposed tool's whole argument object.
+
+    Information Physics allocate_portfolio embeds the full evaluate_case schema,
+    about 2,000 tokens that the same tool list already carries.
+    """
+    by_props = {
+        json.dumps(t["inputSchema"]["properties"], sort_keys=True): t["name"]
+        for t in tools
+        if len(t.get("inputSchema", {}).get("properties", {})) >= 8
+    }
+    for tool in tools:
+        for prop in tool.get("inputSchema", {}).get("properties", {}).values():
+            items = prop.get("items") if isinstance(prop, dict) else None
+            if not isinstance(items, dict) or "properties" not in items:
+                continue
+            twin = by_props.get(json.dumps(items["properties"], sort_keys=True))
+            if twin and twin != tool["name"]:
+                prop["items"] = {
+                    "type": "object",
+                    "required": items.get("required", []),
+                    "description": f"Same object as the {twin} arguments.",
+                }
+    return tools
+
+
 def apply_virtual_tool_spec(
     base_tool: dict[str, Any], spec: VirtualToolSpec
 ) -> dict[str, Any]:
@@ -110,7 +136,7 @@ def apply_virtual_tool_spec(
 VMCP_PROFILES: dict[str, VmcpProfile] = {
     "router": VmcpProfile(
         name="router",
-        summary="Active 5-tool gateway (~93% fewer tokens) routing, invoking, and pipelining all 60 tools.",
+        summary="Active 5-tool gateway (~94% fewer tokens) routing, invoking, and pipelining all 56 tools.",
         instructions=(
             "Exergy Lab Virtual MCP Router Gateway v2. Call recommend_exergy_tools first to "
             "rank tools and get verified example_args, inspect_exergy_tool_profile for schemas, "
@@ -183,18 +209,21 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
     ),
     "capital-decision": VmcpProfile(
         name="capital-decision",
-        summary="6 Value-of-Information, MCKP capital allocation, and economics tools (~78% fewer tokens).",
+        summary="7 evidence-audit, case-decision, MCKP allocation, capture-gap, passport, and economics tools.",
         instructions=(
-            "Exergy Lab Capital Decision vMCP. Use evaluate_decision_policy for single "
-            "decisions (act_now vs check_first), allocate_decision_portfolio for budgets, "
-            "and preserve non-compensatory safety/permit guardrails."
+            "Exergy Lab Capital Decision vMCP. Use audit_evidence to check what current "
+            "data can distinguish, evaluate_case for single decisions, allocate_portfolio "
+            "for budgets, audit_capture_gap for claimed value, and seal_passport/"
+            "verify_passport for records. Show decision_record.display verbatim and never "
+            "offset a breached or unverified safety/permit limit with money."
         ),
         passthrough=(
-            "information-physics/evaluate_decision_policy",
-            "information-physics/allocate_decision_portfolio",
-            "information-physics/price_measurement",
-            "information-physics/export_value_case",
-            "information-physics/verify_value_case",
+            "information-physics/audit_evidence",
+            "information-physics/evaluate_case",
+            "information-physics/allocate_portfolio",
+            "information-physics/audit_capture_gap",
+            "information-physics/seal_passport",
+            "information-physics/verify_passport",
             "exergy-imperative/evaluate_project_economics",
         ),
         offline_only=True,
@@ -236,7 +265,7 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
             "calculate_stream for humid_air HAPropsSI psychrometrics and coolant states, "
             "optimize_system_design with datacenter_liquid_cooling or hvac_psychrometric_ahu, "
             "optimize_material_design (mode='thermal_stack') for chip-to-coolant interfaces, "
-            "and evaluate_decision_policy for PUE/heat-reuse capex decisions."
+            "and evaluate_case for PUE/heat-reuse capex decisions."
         ),
         passthrough=(
             "quantity-and-quality/calculate_stream",
@@ -246,7 +275,7 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
             "exergy-imperative/optimize_system_design",
             "exergy-imperative/optimize_thermal_pinch",
             "exergy-imperative/optimize_material_design",
-            "information-physics/evaluate_decision_policy",
+            "information-physics/evaluate_case",
         ),
         compact_schemas=True,
     ),
@@ -279,7 +308,7 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
             "mixture_components and isentropic compression/liquefaction, minimum_separation_work "
             "(multi-component/wt%), optimize_system_design (hydrogen_compression_liquefaction, "
             "direct_air_capture_ccs, power_to_methane_sabatier, saf_alcohol_to_jet), and "
-            "evaluate_decision_policy / evaluate_project_economics."
+            "evaluate_case / evaluate_project_economics."
         ),
         passthrough=(
             "quantity-and-quality/calculate_stream",
@@ -287,8 +316,8 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
             "exergy-imperative/optimize_system_design",
             "exergy-imperative/screen_material_circularity_tool",
             "exergy-imperative/evaluate_project_economics",
-            "information-physics/evaluate_decision_policy",
-            "information-physics/allocate_decision_portfolio",
+            "information-physics/evaluate_case",
+            "information-physics/allocate_portfolio",
         ),
         compact_schemas=True,
     ),
@@ -299,7 +328,7 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
             "Exergy Lab Solar PV & Energy Storage vMCP. Use optimize_system_design "
             "(solar_pv_system, grid_energy_storage, carnot_battery_ptes), exergy-ledger "
             "screen_thermal_storage & recompute_t0_preview (with seasonal climate_profile), "
-            "and allocate_decision_portfolio (with multi-period phased MCKP budgets)."
+            "and allocate_portfolio (with multi-period phased MCKP budgets)."
         ),
         passthrough=(
             "quantity-and-quality/calculate_stream",
@@ -309,16 +338,16 @@ VMCP_PROFILES: dict[str, VmcpProfile] = {
             "exergy-ledger/recompute_t0_preview",
             "exergy-imperative/optimize_system_design",
             "exergy-imperative/evaluate_project_economics",
-            "information-physics/allocate_decision_portfolio",
+            "information-physics/allocate_portfolio",
         ),
         offline_only=True,
         compact_schemas=True,
     ),
     "full": VmcpProfile(
         name="full",
-        summary="All 62 Exergy Lab tools in 1 single process with compacted schemas.",
+        summary="All 58 Exergy Lab tools in 1 single process with compacted schemas.",
         instructions=(
-            "Exergy Lab Full Single-Process vMCP exposing all 60 domain tools and "
+            "Exergy Lab Full Single-Process vMCP exposing all 56 domain tools and "
             "2 Decision Router tools from one stdio server."
         ),
         passthrough=(

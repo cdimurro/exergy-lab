@@ -1,4 +1,4 @@
-"""Build and schema-verify src/exergy_lab/data/tool_profiles.json for all 60 MCP tools."""
+"""Build and schema-verify src/exergy_lab/data/tool_profiles.json for all 56 MCP tools."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from profiles_l2_l3 import PROFILES_L2_L3
 from profiles_l4_l5 import PROFILES_L4_L5
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-SNAPSHOT_PATH = Path(tempfile.gettempdir()) / "exergy_60_tools_snapshot.json"
+SNAPSHOT_PATH = Path(tempfile.gettempdir()) / "exergy_tools_snapshot.json"
 OUTPUT_PATH = REPO_ROOT / "src" / "exergy_lab" / "data" / "tool_profiles.json"
 
 SERVER_ORDER = (
@@ -117,8 +117,8 @@ def main() -> None:
     extra_examples = set(TOOL_INPUT_SPECS) - set(live_ids)
     if extra_examples:
         raise ValueError(f"TOOL_INPUT_SPECS has unknown tools: {sorted(extra_examples)}")
-    if len(profiles) != 60:
-        raise ValueError(f"Expected exactly 60 tool profiles, got {len(profiles)}")
+    if len(profiles) != 56:
+        raise ValueError(f"Expected exactly 56 tool profiles, got {len(profiles)}")
 
     # Verify all pairs_with references point to valid tool_ids
     valid_set = set(live_ids)
