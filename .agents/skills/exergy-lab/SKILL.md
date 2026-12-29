@@ -137,6 +137,27 @@ Chain the four MCP servers in physical-to-economic order:
   `information-physics evaluate` or `allocate` CLI to display the deterministic
   record independently of chat.
 
+## Executable Experience Memory (vMCP Gateway)
+
+When running via `exergy-lab vmcp`, Exergy Lab maintains a local SQLite experience
+memory (`~/.exergy-lab/memory.db`, optionally layered with `.exergy-lab/memory.db`):
+
+- **Heed `learned_warnings`, `memory_warnings`, and `learned_pipeline`**:
+  `recommend_exergy_tools` may return up to two compact `learned_warnings` and a
+  verified `learned_pipeline` recipe from past sessions; domain tool calls may also
+  attach `memory_warnings` for recorded user/site rules (such as a custom plant `T0`).
+- **Apply `verified_fix` on memory blocks**: If a call is rejected with
+  `blocked_by_memory: true`, inspect `verified_fix` (`replace_args`, `remove_args`,
+  or `use_tool`) and retry with the corrected arguments rather than repeating the
+  failed call.
+- **Defeasible self-healing (`_memory_override`)**: Pass `"_memory_override": "<memory_id>"`
+  in the tool's `arguments` only when the current physical context genuinely differs
+  from the blocked rule. A successful overridden call automatically demotes/retires
+  the stale guard.
+- **Managing memory**: Users can inspect or add rules via `exergy-lab memory status`,
+  `exergy-lab memory mistakes`, `exergy-lab memory add`, `exergy-lab memory import`,
+  or disable memory with `--no-memory` / `EXERGY_LAB_MEMORY=0`.
+
 ## Network, caches and files
 
 Physics and decision calculations return data in the response. Ledger startup

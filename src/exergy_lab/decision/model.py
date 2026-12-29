@@ -99,6 +99,51 @@ class DecisionModel:
         risk_probs = _sigmoid((z @ self.risk_w + self.risk_b) / self.temps[3])
         return tool_probs, wf_probs, abs_probs, risk_probs
 
+    def _resolve_memory_overlay(
+        self,
+        task: str,
+        initial_tool_ids: list[str],
+        *,
+        use_memory: bool,
+        memory_store: Any | None,
+    ) -> Any | None:
+        if not use_memory:
+            return None
+        from ..memory import (
+            default_memory_db_path,
+            discover_project_memory_db,
+            is_memory_disabled,
+            open_memory_store,
+            query_router_overlay,
+        )
+
+        if is_memory_disabled():
+            return None
+        if memory_store is not None:
+            return query_router_overlay(memory_store, task, initial_tool_ids)
+        # Avoid touching SQLite on read-only decide() calls if no memory DB exists yet.
+        import os
+
+        if os.environ.get("PYTEST_CURRENT_TEST") and not os.environ.get(
+            "EXERGY_LAB_MEMORY_DB"
+        ):
+            return None
+        try:
+            has_global = default_memory_db_path().is_file()
+            has_project = discover_project_memory_db() is not None
+        except (RuntimeError, OSError):
+            return None
+        if not (has_global or has_project):
+            return None
+        try:
+            tmp_store = open_memory_store()
+        except (RuntimeError, OSError):
+            return None
+        try:
+            return query_router_overlay(tmp_store, task, initial_tool_ids)
+        finally:
+            tmp_store.close()
+
     def decide(
         self,
         task: str,
@@ -108,6 +153,8 @@ class DecisionModel:
         offline_only: bool = False,
         include_limitations: bool = True,
         include_examples: bool = True,
+        use_memory: bool = True,
+        memory_store: Any | None = None,
     ) -> dict[str, Any]:
         """Score a task in <3 ms and return ranked tools, chain, guardrails, and limitations."""
         if not isinstance(task, str) or not task.strip():
@@ -130,7 +177,28 @@ class DecisionModel:
         wf_mode = WORKFLOW_MODES[wf_idx]
         wf_conf = float(wf_probs[wf_idx])
 
-        ranked_indices = np.argsort(-tool_probs)
+        initial_ranked = [self.tool_ids[int(i)] for i in np.argsort(-tool_probs)[:8]]
+        overlay = self._resolve_memory_overlay(
+            task,
+            initial_ranked,
+            use_memory=use_memory,
+            memory_store=memory_store,
+        )
+        effective_probs = tool_probs.copy()
+        if (
+            overlay is not None
+            and overlay.tool_deltas
+            and abs_mode
+            not in {"abstain_out_of_scope", "abstain_ideal_gas_closed_form"}
+        ):
+            for idx, tid in enumerate(self.tool_ids):
+                delta = overlay.tool_deltas.get(tid)
+                if delta:
+                    effective_probs[idx] = float(
+                        np.clip(effective_probs[idx] + delta, 0.0, 0.999)
+                    )
+
+        ranked_indices = np.argsort(-effective_probs)
         recommendations: list[dict[str, Any]] = []
         if abs_mode not in {"abstain_out_of_scope", "abstain_ideal_gas_closed_form"}:
             for idx in ranked_indices:
@@ -140,7 +208,7 @@ class DecisionModel:
                     continue
                 if offline_only and prof["network_behavior"] != "offline":
                     continue
-                prob = float(tool_probs[int(idx)])
+                prob = float(effective_probs[int(idx)])
                 if recommendations and prob < 0.05 and len(recommendations) >= 3:
                     break
                 entry: dict[str, Any] = {
@@ -229,7 +297,7 @@ class DecisionModel:
             )
 
         elapsed_ms = round((time.perf_counter() - started) * 1000.0, 3)
-        return {
+        payload: dict[str, Any] = {
             "ok": True,
             "decision": guidance["decision"],
             "abstention": {
@@ -259,6 +327,12 @@ class DecisionModel:
                 "tool_catalog_size": len(self.tool_ids),
             },
         }
+        if overlay is not None:
+            if overlay.learned_warnings:
+                payload["learned_warnings"] = list(overlay.learned_warnings)
+            if overlay.learned_pipeline is not None:
+                payload["learned_pipeline"] = overlay.learned_pipeline
+        return payload
 
 
 @lru_cache(maxsize=1)
@@ -275,6 +349,8 @@ def decide(
     offline_only: bool = False,
     include_limitations: bool = True,
     include_examples: bool = True,
+    use_memory: bool = True,
+    memory_store: Any | None = None,
 ) -> dict[str, Any]:
     """Run instantaneous Exergy Lab tool routing, chaining, and limitation advisory."""
     return get_model().decide(
@@ -284,6 +360,8 @@ def decide(
         offline_only=offline_only,
         include_limitations=include_limitations,
         include_examples=include_examples,
+        use_memory=use_memory,
+        memory_store=memory_store,
     )
 
 

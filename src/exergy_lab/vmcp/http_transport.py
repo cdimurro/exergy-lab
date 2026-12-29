@@ -258,4 +258,6 @@ def serve_vmcp_http(
         pass
     finally:
         httpd.server_close()
+        if hasattr(vmcp_server, "close"):
+            vmcp_server.close()
     return 0

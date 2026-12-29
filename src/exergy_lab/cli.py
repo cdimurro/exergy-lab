@@ -20,6 +20,7 @@ from . import (
 )
 from .decision_cli import register_decision_subcommands
 from .doctor import EXIT_CODES, diagnose, diagnose_vmcp
+from .memory.cli import register_memory_subcommand
 from .release import release_manifest
 from .setup_cli import (
     _cmd_download_db,
@@ -142,6 +143,18 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
             )
         else:
             print(f"  [DB] {ledger['error']}")
+        mem = payload.get("memory") or {}
+        if mem:
+            if not mem.get("enabled", True):
+                print("  Experience Memory   : disabled (EXERGY_LAB_MEMORY=0)")
+            else:
+                state = "active" if mem.get("global_exists") else "ready (empty)"
+                extra = (
+                    f", project={mem['project_db']}" if mem.get("project_db") else ""
+                )
+                print(
+                    f"  Experience Memory ({state}): {mem.get('global_db') or 'n/a'}{extra}"
+                )
         if payload["status"] == "unchecked":
             print("  Run 'exergy-lab doctor --strict' to check runtime readiness.")
     return EXIT_CODES[payload["status"]]
@@ -368,6 +381,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     register_decision_subcommands(sub)
     register_vmcp_subcommand(sub)
+    register_memory_subcommand(sub)
 
     return parser
 

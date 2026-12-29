@@ -21,21 +21,21 @@ scientists, engineers, and coding agents 60 deterministic tools across
 **Requires Python 3.11+** (`quantity-and-quality` and `information-physics` support Python 3.9+ standalone; `exergy-ledger`, `exergy-imperative`, and the `exergy-lab` bundle require Python 3.11+).
 
 **Recommended: install persistently with `uv`.** These commands install the
-`0.6.2` release.
+`0.7.0` release.
 
 ```bash
-uv tool install --python 3.11 "exergy-lab==0.6.2"
+uv tool install --python 3.11 "exergy-lab==0.7.0"
 exergy-lab setup --dry-run
 exergy-lab setup
 exergy-lab doctor --strict
 ```
 
-For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.6.2" setup`.
+For a one-shot setup instead, run `uvx --python 3.11 "exergy-lab==0.7.0" setup`.
 It writes an absolute `uvx` path with version-pinned server arguments, not
 temporary executables from the uv cache. Evicting that cache may require
 downloading packages again. If you move or uninstall uv, rerun setup with the
 new uv location. Python developers can instead run
-`python -m pip install "exergy-lab==0.6.2"` in their persistent environment and use
+`python -m pip install "exergy-lab==0.7.0"` in their persistent environment and use
 `python -m exergy_lab setup` (Windows: `py -m exergy_lab setup` when the launcher
 selects that environment).
 
@@ -95,6 +95,34 @@ exergy-lab mcp-config --vmcp capital-decision --format claude
 exergy-lab vmcp --manifest ./my-plant-vmcp.json
 ```
 
+## Executable Experience Memory (`exergy-lab memory`)
+
+Running through `exergy-lab vmcp` enables a zero-GPU, local SQLite WAL **Executable Experience Memory** (`~/.exergy-lab/memory.db`, optionally layered with a project `.exergy-lab/memory.db`):
+
+- **Automatic `(failure -> recovery)` mistake prevention (`F_C` gate):** When an agent makes a fluid-alias, unit/range, schema/enum, `F0`-blindness, or EOS-domain mistake and subsequently recovers, `exergy-lab` compiles the verified argument diff into a scoped executable guard. Repeating the mistake in future sessions is blocked before backend dispatch with the exact `verified_fix` diff.
+- **Self-healing defeasible overrides:** Every memory block includes a `"_memory_override": "<id>"` escape hatch. If a legitimately changed context succeeds with an override, the guard automatically demotes (`active -> probation -> retired`) without manual cleanup.
+- **Experience-weighted router overlay (`F_V`):** `recommend_exergy_tools` (`exergy-lab decide`) applies bounded probability nudges from past outcomes and surfaces up to two compact `learned_warnings` plus verified `learned_pipeline` recipes.
+- **User rules, team sharing & stateless mode:** Record explicit site rules (e.g. plant $T_0$), share JSON exports across teams, promote vetted rules into `.agents/skills/exergy-lab-local/SKILL.md`, or disable memory completely via `--no-memory` / `EXERGY_LAB_MEMORY=0`.
+
+```bash
+# Inspect learned mistake guards, stats, and recent failures
+exergy-lab memory status
+exergy-lab memory mistakes
+
+# Record an explicit project or global rule (validates --tool against all 60 tools)
+exergy-lab memory add --scope project --tool thermal_exergy --enforcement warn \
+  --rule "Site Aurora uses T0=5.0 C (278.15 K) for process heat."
+
+# Share vetted lessons across teammates or promote to a local Agent Skill
+exergy-lab memory export --output ./team-lessons.json
+exergy-lab memory import ./team-lessons.json --scope project
+exergy-lab memory promote
+
+# Run vMCP with opt-in agent memory MCP tools, or stateless for benchmarks
+exergy-lab vmcp --profile router --with-memory-tools
+exergy-lab vmcp --profile router --no-memory
+```
+
 ## Observed Benchmarks (Privacy-Safe Summary)
 
 These results were measured on exergy-lab 0.4.x (60 domain tools, Information
@@ -152,6 +180,8 @@ exergy-lab router-mcp                    # Run the bundled 2-tool stdio router M
 exergy-lab vmcp --list-profiles          # Inspect single-process vMCP profiles & token savings
 exergy-lab vmcp --profile router         # Run the 5-tool vMCP gateway over stdio (~94% fewer tokens)
 exergy-lab setup --vmcp router           # Configure 1 vMCP server instead of 5 standalone servers
+exergy-lab memory status                 # Inspect local Executable Experience Memory (mistake guards & lessons)
+exergy-lab memory mistakes               # Review learned (failure -> recovery) guards and verified fixes
 
 # Print MCP JSON for this machine (or --portable templates) and a 4-server demo prompt
 exergy-lab mcp-config                 # Claude Desktop / Cursor (uvx)
@@ -176,7 +206,10 @@ exergy-lab mcp-config --format codex
 exergy-lab mcp-config --format opencode
 ```
 
-0.6.2 pins Information Physics 1.2.1, which has ten tools: the six from 0.5.0
+0.7.0 adds **Executable Experience Memory** (`exergy-lab memory`), an automatic
+zero-GPU SQLite mistake-prevention gate (`F_C`), defeasible `_memory_override`
+self-healing, and bounded router overlays (`F_V`). It pins Information Physics
+1.2.1, which has ten tools: the six from 0.5.0
 (`audit_evidence`, `evaluate_case`, `allocate_portfolio`, `audit_capture_gap`,
 `seal_passport`, `verify_passport`) plus `price_measurement`,
 `rank_measurements`, `value_exergy_match` and `render_decision_brief`. If you
@@ -184,8 +217,8 @@ are coming from 0.4.x, update any custom vMCP manifest or prompt that names an
 old tool (`price_measurement` now takes `{case, channel_id}`).
 
 For an upgrade, back up your client config, run
-`uv tool install --upgrade --python 3.11 "exergy-lab==0.6.2"` and preview setup.
-Then run `exergy-lab download-db`, because 0.6.2 uses Ledger dataset v0.5.3.
+`uv tool install --upgrade --python 3.11 "exergy-lab==0.7.0"` and preview setup.
+Then run `exergy-lab download-db`, because 0.7.0 uses Ledger dataset v0.5.3.
 Setup preserves comments in VS Code and OpenCode JSONC and leaves unowned
 fields (such as environment settings and disabled states) in place.
 Conflicting transports or customized launch commands are skipped and reported;

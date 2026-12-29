@@ -13,7 +13,7 @@ LEDGER_RECORDS = 20_124
 LEDGER_SPEC = "0.2"
 
 
-__version__ = "0.6.2"
+__version__ = "0.7.0"
 EXERGY_FACTOR_URL = "https://exergyfactor.com"
 
 

@@ -113,7 +113,12 @@ MCP_TOOLS: list[dict[str, Any]] = [
 ]
 
 
-def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+def _call_tool(
+    name: str,
+    arguments: dict[str, Any],
+    *,
+    memory_store: Any | None = None,
+) -> dict[str, Any]:
     if name == "recommend_exergy_tools":
         task = arguments.get("task")
         if not isinstance(task, str) or not task.strip():
@@ -125,6 +130,7 @@ def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
             offline_only=bool(arguments.get("offline_only", False)),
             include_limitations=bool(arguments.get("include_limitations", True)),
             include_examples=bool(arguments.get("include_examples", True)),
+            memory_store=memory_store,
         )
     if name == "inspect_exergy_tool_profile":
         profiles = lookup_tool_profiles(
@@ -142,7 +148,11 @@ def _call_tool(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
     raise KeyError(f"Unknown tool: {name!r}")
 
 
-def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
+def handle_message(
+    msg: dict[str, Any],
+    *,
+    memory_store: Any | None = None,
+) -> dict[str, Any] | None:
     """Handle one JSON-RPC 2.0 MCP message and return a response dict (or None for notifications)."""
     method = msg.get("method")
     if "id" not in msg:
@@ -172,7 +182,7 @@ def handle_message(msg: dict[str, Any]) -> dict[str, Any] | None:
         tool_name = params.get("name", "")
         arguments = params.get("arguments") or {}
         try:
-            payload = _call_tool(tool_name, arguments)
+            payload = _call_tool(tool_name, arguments, memory_store=memory_store)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,

@@ -73,6 +73,18 @@ def _cmd_decide(args: argparse.Namespace) -> int:
         print("\nWarnings:")
         for warn in result["warnings"]:
             print(f"  [!] ({warn['flag']} {warn['probability']:.0%}) {warn['message']}")
+    if result.get("learned_warnings"):
+        print("\nLearned Experience Hints:")
+        for lw in result["learned_warnings"]:
+            print(
+                f"  [*] ({lw['memory_id']} {lw['scope']}/{lw['enforcement']}) {lw['message']}"
+            )
+    if result.get("learned_pipeline"):
+        lp = result["learned_pipeline"]
+        steps_str = " -> ".join(s["tool"] for s in lp.get("steps", []))
+        print(
+            f"\nLearned Pipeline (weight={lp['weight']:.2f}, n={lp['n_obs']}): {steps_str}"
+        )
     return 0
 
 

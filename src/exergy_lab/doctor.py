@@ -279,7 +279,37 @@ def diagnose(*, strict: bool, requested_mode: str, timeout: float) -> dict:
         "uvx_available": resolve_uvx_executable() is not None,
         "launch_error": launch_error,
         "ledger_db": ledger,
+        "memory": _inspect_memory_status(),
         "packages": packages,
+    }
+
+
+def _inspect_memory_status() -> dict:
+    """Read-only check of Executable Experience Memory paths without creating DBs."""
+    from .memory import (
+        default_memory_db_path,
+        discover_project_memory_db,
+        is_memory_disabled,
+    )
+
+    enabled = not is_memory_disabled()
+    try:
+        global_path = default_memory_db_path()
+        global_exists = global_path.is_file()
+        global_str: str | None = str(global_path)
+    except (RuntimeError, OSError):
+        global_str = None
+        global_exists = False
+    try:
+        proj_path = discover_project_memory_db()
+        proj_str: str | None = str(proj_path) if proj_path is not None else None
+    except (RuntimeError, OSError):
+        proj_str = None
+    return {
+        "enabled": enabled,
+        "global_db": global_str,
+        "global_exists": global_exists,
+        "project_db": proj_str,
     }
 
 
@@ -300,44 +330,58 @@ def diagnose_vmcp(
             "profile": profile,
             "error": str(exc),
         }
-    init_ms = round((time.perf_counter() - started) * 1000.0, 2)
-    budget = srv.context_budget()
-    probe_ok = True
-    probe_detail = "catalog_only"
-    if srv.profile.active_router_dispatch:
-        resp = srv.handle_message(
-            {
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "tools/call",
-                "params": {
-                    "name": "run_exergy_pipeline",
-                    "arguments": {
-                        "steps": [
-                            {
-                                "id": "th",
-                                "tool": "quantity-and-quality/thermal_exergy",
-                                "arguments": {
-                                    "quantity": 100.0,
-                                    "source_c": 150.0,
-                                    "sink_c": 20.0,
-                                },
-                            }
-                        ]
+    try:
+        init_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        budget = srv.context_budget()
+        probe_ok = True
+        probe_detail = "catalog_only"
+        if srv.profile.active_router_dispatch:
+            resp = srv.handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "run_exergy_pipeline",
+                        "arguments": {
+                            "steps": [
+                                {
+                                    "id": "th",
+                                    "tool": "quantity-and-quality/thermal_exergy",
+                                    "arguments": {
+                                        "quantity": 100.0,
+                                        "source_c": 150.0,
+                                        "sink_c": 20.0,
+                                    },
+                                }
+                            ]
+                        },
                     },
-                },
-            }
-        )
-        probe_ok = bool(resp and not resp.get("result", {}).get("isError", True))
-        probe_detail = "pipeline_smoke_passed" if probe_ok else "pipeline_smoke_failed"
-    return {
-        "ok": probe_ok,
-        "ready": probe_ok,
-        "status": "ready" if probe_ok else "broken",
-        "exergy_lab": __version__,
-        "profile": srv.profile.name,
-        "init_ms": init_ms,
-        "tool_count": budget["tool_count"],
-        "estimated_tokens": budget["estimated_tokens"],
-        "probe": probe_detail,
-    }
+                }
+            )
+            probe_ok = bool(resp and not resp.get("result", {}).get("isError", True))
+            probe_detail = (
+                "pipeline_smoke_passed" if probe_ok else "pipeline_smoke_failed"
+            )
+        mem_stats = srv.memory_store.stats() if srv.memory_store is not None else None
+        return {
+            "ok": probe_ok,
+            "ready": probe_ok,
+            "status": "ready" if probe_ok else "broken",
+            "exergy_lab": __version__,
+            "profile": srv.profile.name,
+            "init_ms": init_ms,
+            "tool_count": budget["tool_count"],
+            "estimated_tokens": budget["estimated_tokens"],
+            "probe": probe_detail,
+            "memory": {
+                "enabled": mem_stats is not None,
+                "db_path": mem_stats["db_path"] if mem_stats else None,
+                "constraints_active": mem_stats["constraints_active"]
+                if mem_stats
+                else 0,
+                "lessons_active": mem_stats["lessons_active"] if mem_stats else 0,
+            },
+        }
+    finally:
+        srv.close()

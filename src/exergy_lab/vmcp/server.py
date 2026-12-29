@@ -9,6 +9,13 @@ import time
 from pathlib import Path
 from typing import Any, BinaryIO
 
+from ..memory import (
+    ExperienceGate,
+    ExperienceTracker,
+    is_memory_disabled,
+    open_memory_store,
+)
+from ..memory.mcp_tools import MEMORY_MCP_TOOLS, call_memory_mcp_tool
 from ..release import __version__
 from ..router_mcp import MCP_TOOLS as ROUTER_MCP_TOOLS
 from ..router_mcp import SUPPORTED_PROTOCOLS
@@ -16,7 +23,11 @@ from ..router_mcp import handle_message as router_handle_message
 from .audit import VmcpAuditLogger
 from .backends import DOMAIN_SERVERS, DomainBackendRegistry
 from .pipeline import RUN_PIPELINE_TOOL_SPEC, execute_pipeline
-from .preflight import preflight_validate_arguments
+from .preflight import (
+    pop_memory_override,
+    preflight_validate_arguments,
+    run_experience_gate,
+)
 from .profiles import (
     VirtualToolSpec,
     VmcpProfile,
@@ -113,14 +124,37 @@ class VmcpServer:
         compact: bool | None = None,
         ledger_db_path: str | None = None,
         audit_log: str | Path | None = None,
+        memory_enabled: bool = True,
+        memory_db: str | Path | None = None,
+        project_dir: str | Path | None = None,
+        with_memory_tools: bool = False,
     ) -> None:
         self.profile = profile
         self.compact = profile.compact_schemas if compact is None else compact
         self.backends = DomainBackendRegistry(ledger_db_path=ledger_db_path)
         self.audit_logger = VmcpAuditLogger(audit_log) if audit_log else None
+        self.with_memory_tools = bool(with_memory_tools)
+        self.memory_store = (
+            open_memory_store(db_path=memory_db, project_dir=project_dir)
+            if (memory_enabled and not is_memory_disabled())
+            else None
+        )
+        self.memory_gate = (
+            ExperienceGate(self.memory_store) if self.memory_store is not None else None
+        )
+        self.memory_tracker = (
+            ExperienceTracker(self.memory_store)
+            if self.memory_store is not None
+            else None
+        )
         self._exposed_tools: list[dict[str, Any]] = []
         self._dispatch: dict[str, tuple[str, str, VirtualToolSpec | None]] = {}
         self._build_catalog()
+
+    def close(self) -> None:
+        if self.memory_store is not None:
+            self.memory_store.close()
+            self.memory_store = None
 
     def _needed_servers(self) -> tuple[str, ...]:
         if not self.profile.passthrough and not self.profile.virtual_tools:
@@ -220,6 +254,14 @@ class VmcpServer:
             tools.append(shaped)
             dispatch[shaped["name"]] = (server_key, raw["name"], vt)
 
+        if self.with_memory_tools and self.memory_store is not None:
+            for mtool in MEMORY_MCP_TOOLS:
+                spec = compact_tool_schema(mtool) if self.compact else dict(mtool)
+                if spec["name"] not in seen_names:
+                    seen_names.add(spec["name"])
+                    tools.append(spec)
+                    dispatch[spec["name"]] = ("__vmcp_memory__", mtool["name"], None)
+
         self._exposed_tools = dedupe_shared_schemas(tools) if self.compact else tools
         self._dispatch = dispatch
 
@@ -270,16 +312,100 @@ class VmcpServer:
                 f"Tool '{server_key}/{tool_name}' is an offline read-only tool; "
                 "invoke it via call_exergy_tool."
             )
-        preflight_err = preflight_validate_arguments(
-            f"{server_key}/{tool_name}", spec.get("inputSchema"), call_args
+        return self._execute_domain_tool(
+            server_key, tool_name, call_args, input_schema=spec.get("inputSchema")
         )
-        if preflight_err is not None:
+
+    @staticmethod
+    def _attach_memory_warnings(res: dict[str, Any], warnings: tuple[str, ...]) -> None:
+        warn_list = list(warnings)
+        if isinstance(res.get("structuredContent"), dict):
+            res["structuredContent"]["memory_warnings"] = warn_list
+        content = res.get("content")
+        if (
+            isinstance(content, list)
+            and content
+            and isinstance(content[0], dict)
+            and content[0].get("type") == "text"
+            and isinstance(content[0].get("text"), str)
+        ):
+            raw_text = content[0]["text"]
+            try:
+                parsed = json.loads(raw_text)
+            except Exception:
+                parsed = None
+            if isinstance(parsed, dict):
+                parsed["memory_warnings"] = warn_list
+                content[0]["text"] = json.dumps(parsed)
+            else:
+                suffix = "\n".join(f"- {w}" for w in warn_list)
+                content[0]["text"] = f"{raw_text}\n\n[Memory Warnings]\n{suffix}"
+
+    def _execute_domain_tool(
+        self,
+        server_key: str,
+        tool_name: str,
+        raw_args: dict[str, Any],
+        *,
+        input_schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        tool_id = f"{server_key}/{tool_name}"
+        clean_args, override_id = pop_memory_override(raw_args)
+
+        # Run executable F_C memory gate BEFORE schema preflight so repeated
+        # schema/enum/alias mistakes immediately return the learned verified_fix
+        # and increment mistakes_prevented instead of a generic preflight error.
+        decision = run_experience_gate(
+            tool_id,
+            clean_args,
+            gate=self.memory_gate,
+            prev_tool=self.memory_tracker.last_tool() if self.memory_tracker else "",
+            session_tools=(
+                self.memory_tracker.session_tools() if self.memory_tracker else ()
+            ),
+            task_hint=(
+                self.memory_tracker._last_task_hint if self.memory_tracker else ""
+            ),
+            override_id=override_id,
+        )
+        if decision is not None and not decision.allowed and decision.blocked_payload:
             return {
-                "content": [{"type": "text", "text": json.dumps(preflight_err)}],
-                "structuredContent": preflight_err,
+                "content": [
+                    {"type": "text", "text": json.dumps(decision.blocked_payload)}
+                ],
+                "structuredContent": decision.blocked_payload,
                 "isError": True,
             }
-        return self.backends.call_tool(server_key, tool_name, call_args)
+
+        if input_schema is not None:
+            preflight_err = preflight_validate_arguments(
+                tool_id, input_schema, clean_args
+            )
+            if preflight_err is not None:
+                res = {
+                    "content": [{"type": "text", "text": json.dumps(preflight_err)}],
+                    "structuredContent": preflight_err,
+                    "isError": True,
+                }
+                if self.memory_tracker is not None:
+                    self.memory_tracker.on_call_complete(
+                        tool_id=tool_id,
+                        arguments=clean_args,
+                        result=res,
+                    )
+                return res
+
+        res = self.backends.call_tool(server_key, tool_name, clean_args)
+        if self.memory_tracker is not None:
+            self.memory_tracker.on_call_complete(
+                tool_id=tool_id,
+                arguments=clean_args,
+                result=res,
+                override_id=decision.overridden_id if decision is not None else None,
+            )
+        if decision is not None and decision.warnings and not res.get("isError"):
+            self._attach_memory_warnings(res, decision.warnings)
+        return res
 
     def _call_exposed_tool(
         self, name: str, arguments: dict[str, Any]
@@ -290,22 +416,33 @@ class VmcpServer:
             )
         server_key, target_name, vt = self._dispatch[name]
         if server_key == "exergy-lab-router":
+            if (
+                target_name == "recommend_exergy_tools"
+                and self.memory_tracker is not None
+                and isinstance(arguments, dict)
+            ):
+                self.memory_tracker.note_task_hint(str(arguments.get("task") or ""))
             resp = router_handle_message(
                 {
                     "jsonrpc": "2.0",
                     "id": 1,
                     "method": "tools/call",
                     "params": {"name": target_name, "arguments": arguments},
-                }
+                },
+                memory_store=self.memory_store,
             )
             assert resp is not None
             return resp["result"]
+        if server_key == "__vmcp_memory__":
+            if self.memory_store is None:
+                return _error_result("Exergy Lab memory is disabled on this server.")
+            return call_memory_mcp_tool(self.memory_store, target_name, arguments)
         if server_key == "__vmcp_dispatch_offline__":
             return self._call_router_dispatch(arguments, allow_open_world=False)
         if server_key == "__vmcp_dispatch_open_world__":
             return self._call_router_dispatch(arguments, allow_open_world=True)
         if server_key == "__vmcp_pipeline__":
-            return execute_pipeline(
+            res = execute_pipeline(
                 arguments,
                 dispatch_fn=lambda tool_ref, args, allow_ow: self._call_router_dispatch(
                     {"tool": tool_ref, "arguments": args},
@@ -313,6 +450,13 @@ class VmcpServer:
                 ),
                 offline_only=self.profile.offline_only,
             )
+            if self.memory_tracker is not None and isinstance(arguments, dict):
+                steps = arguments.get("steps")
+                if isinstance(steps, list):
+                    self.memory_tracker.on_pipeline_complete(
+                        steps=steps, ok=not bool(res.get("isError", False))
+                    )
+            return res
 
         call_args = dict(arguments or {})
         if vt is not None:
@@ -335,7 +479,7 @@ class VmcpServer:
             for hidden_key in vt.hidden_args:
                 call_args.pop(hidden_key, None)
 
-        return self.backends.call_tool(server_key, target_name, call_args)
+        return self._execute_domain_tool(server_key, target_name, call_args)
 
     def handle_message(self, msg: dict[str, Any]) -> dict[str, Any] | None:
         method = msg.get("method")
@@ -410,10 +554,21 @@ def create_vmcp_server(
     compact: bool | None = None,
     ledger_db_path: str | None = None,
     audit_log: str | Path | None = None,
+    memory_enabled: bool = True,
+    memory_db: str | Path | None = None,
+    project_dir: str | Path | None = None,
+    with_memory_tools: bool = False,
 ) -> VmcpServer:
     spec = load_vmcp_manifest(manifest) if manifest else get_vmcp_profile(profile)
     return VmcpServer(
-        spec, compact=compact, ledger_db_path=ledger_db_path, audit_log=audit_log
+        spec,
+        compact=compact,
+        ledger_db_path=ledger_db_path,
+        audit_log=audit_log,
+        memory_enabled=memory_enabled,
+        memory_db=memory_db,
+        project_dir=project_dir,
+        with_memory_tools=with_memory_tools,
     )
 
 
@@ -425,23 +580,26 @@ def serve_vmcp_stdio(
 ) -> int:
     in_stream = stdin or sys.stdin.buffer
     out_stream = stdout or sys.stdout.buffer
-    for raw_line in in_stream:
-        line = raw_line.strip()
-        if not line:
-            continue
-        try:
-            msg = json.loads(line.decode("utf-8"))
-        except Exception as exc:
-            err = {
-                "jsonrpc": "2.0",
-                "id": None,
-                "error": {"code": -32700, "message": f"Parse error: {exc}"},
-            }
-            out_stream.write((json.dumps(err) + "\n").encode("utf-8"))
-            out_stream.flush()
-            continue
-        response = server.handle_message(msg)
-        if response is not None:
-            out_stream.write((json.dumps(response) + "\n").encode("utf-8"))
-            out_stream.flush()
+    try:
+        for raw_line in in_stream:
+            line = raw_line.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line.decode("utf-8"))
+            except Exception as exc:
+                err = {
+                    "jsonrpc": "2.0",
+                    "id": None,
+                    "error": {"code": -32700, "message": f"Parse error: {exc}"},
+                }
+                out_stream.write((json.dumps(err) + "\n").encode("utf-8"))
+                out_stream.flush()
+                continue
+            response = server.handle_message(msg)
+            if response is not None:
+                out_stream.write((json.dumps(response) + "\n").encode("utf-8"))
+                out_stream.flush()
+    finally:
+        server.close()
     return 0

@@ -136,3 +136,44 @@ def preflight_validate_arguments(
     except Exception:
         pass
     return hint
+
+
+def pop_memory_override(
+    arguments: dict[str, Any] | None,
+) -> tuple[dict[str, Any], str | None]:
+    """Strip internal `_memory_override` from arguments before schema validation/dispatch."""
+    if not isinstance(arguments, dict):
+        return {}, None
+    if "_memory_override" not in arguments:
+        return dict(arguments), None
+    clean = dict(arguments)
+    raw = clean.pop("_memory_override", None)
+    override_id = str(raw).strip() if isinstance(raw, str) and raw.strip() else None
+    return clean, override_id
+
+
+def run_experience_gate(
+    tool_id: str,
+    arguments: dict[str, Any],
+    *,
+    gate: Any | None,
+    prev_tool: str = "",
+    session_tools: tuple[str, ...] = (),
+    task_hint: str = "",
+    override_id: str | None = None,
+) -> Any | None:
+    """Evaluate the executable F_C experience gate if memory is enabled."""
+    if gate is None:
+        return None
+    from ..memory.signature import extract_call_context
+
+    ctx = extract_call_context(
+        tool_id, arguments, prev_tool=prev_tool, task_hint=task_hint
+    )
+    return gate.check_call(
+        tool_id,
+        arguments,
+        ctx,
+        session_tools=session_tools,
+        override_id=override_id,
+    )

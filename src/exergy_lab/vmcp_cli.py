@@ -28,9 +28,15 @@ def _cmd_vmcp(args: argparse.Namespace) -> int:
         rows = []
         for prof in list_vmcp_profiles():
             srv = create_vmcp_server(
-                profile=prof.name, compact=compact, ledger_db_path=args.db
+                profile=prof.name,
+                compact=compact,
+                ledger_db_path=args.db,
+                memory_enabled=False,
             )
-            budget = srv.context_budget()
+            try:
+                budget = srv.context_budget()
+            finally:
+                srv.close()
             savings = max(
                 0.0,
                 100.0 * (1.0 - budget["estimated_tokens"] / FULL_BASELINE_TOKENS),
@@ -67,6 +73,10 @@ def _cmd_vmcp(args: argparse.Namespace) -> int:
             compact=compact,
             ledger_db_path=args.db,
             audit_log=args.audit_log,
+            memory_enabled=not args.no_memory,
+            memory_db=args.memory_db,
+            project_dir=args.project_dir,
+            with_memory_tools=args.with_memory_tools,
         )
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"Could not initialize vMCP server: {exc}", file=sys.stderr)
@@ -138,6 +148,26 @@ def _add_vmcp_arguments(parser: argparse.ArgumentParser) -> None:
         "--db",
         default=None,
         help="Optional explicit SQLite path for exergy-ledger tools.",
+    )
+    parser.add_argument(
+        "--no-memory",
+        action="store_true",
+        help="Disable Executable Experience Memory (stateless/air-gapped benchmark mode).",
+    )
+    parser.add_argument(
+        "--memory-db",
+        default=None,
+        help="Optional explicit SQLite path for Executable Experience Memory.",
+    )
+    parser.add_argument(
+        "--project-dir",
+        default=None,
+        help="Optional project directory for layered .exergy-lab/memory.db.",
+    )
+    parser.add_argument(
+        "--with-memory-tools",
+        action="store_true",
+        help="Also expose opt-in record_exergy_lesson and inspect_exergy_memory MCP tools.",
     )
     parser.add_argument(
         "--json",
